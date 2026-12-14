@@ -1,0 +1,30 @@
+# Generated macOS and Swift files
+.DS_Store
+build/
+.build/
+.swiftpm/
+DerivedData/
+*.xcuserstate
+xcuserdata/
+*.app/
+*.dSYM/
+*.zip
+*.dmg
+__pycache__/
+*.pyc
+.codebase-memory/
+
+# Local settings, imported PDFs and credentials
+.env
+.env.*
+*.pem
+*.p12
+AI.json
+Library.json
+Documents/
+ZhiJianReader/
+*.pdf
+!Resources/Hills.pdf
+!Resources/Space.pdf
+!Resources/Sea.pdf
+!Tools/Shore.pdf
