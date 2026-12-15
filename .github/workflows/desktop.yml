@@ -44,3 +44,40 @@ jobs:
           key: rpdf-${{ runner.os }}-rust-v1-${{ hashFiles('desktop/native/Cargo.lock') }}
       - name: Native library and model tests
         run: cargo test --manifest-path native/Cargo.toml --release --locked
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+      - name: Bundle a local, isolated test app
+        run: |
+          npm ci --ignore-scripts --no-fund
+          npm test
+          npm run build:test
+          cargo build --manifest-path native/Cargo.toml --release --locked --features smoke
+      - name: Launch WebView2 twice and exercise real PDFs
+        if: runner.os == 'Windows'
+        run: node tools/smoke.mjs
+      - name: Launch WebKitGTK twice and exercise real PDFs
+        if: runner.os == 'Linux'
+        run: dbus-run-session -- xvfb-run -a node tools/smoke.mjs
+      - name: Compile without test entry points
+        run: |
+          npm run build
+          cargo build --manifest-path native/Cargo.toml --release --locked
+      - name: Windows installer and portable archive
+        if: runner.os == 'Windows'
+        run: ./tools/windows.ps1
+      - name: Debian package and Linux archive
+        if: runner.os == 'Linux'
+        run: bash tools/linux.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RPDF-${{ runner.os }}-x64
+          if-no-files-found: error
+          retention-days: 5
+          path: |
+            desktop/out/*.deb
+            desktop/out/*.tar.gz
+            desktop/out/*.zip
+            desktop/out/*.exe

@@ -13,6 +13,15 @@ use tauri::Manager;
 
 #[cfg(not(test))]
 #[tauri::command]
+fn smoke_url() -> Option<String> {
+    if !cfg!(feature = "smoke") {
+        return None;
+    }
+    let port = std::env::var("RPDF_PORT").ok()?.parse::<u16>().ok()?;
+    Some(format!("http://127.0.0.1:{}/v1/chat/completions", port))
+}
+#[cfg(not(test))]
+#[tauri::command]
 fn smoke_status(app: tauri::AppHandle, report: String) {
     if cfg!(feature = "smoke") {
         let pass = report.starts_with("PASS ");
@@ -65,7 +74,8 @@ fn main() {
             set_key,
             complete,
             stop_ai,
-            smoke_status
+            smoke_status,
+            smoke_url
         ])
         .run(tauri::generate_context!())
         .expect("RPDF could not start");
