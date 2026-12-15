@@ -320,6 +320,14 @@ fn compile(job: &Path, exe: &Path, map: &mut Map, total: u32) -> Result<()> {
     loop {
         if let Some(status) = child.try_wait().map_err(io)? {
             if !status.success() {
+                #[cfg(feature = "smoke")]
+                if let Ok(log) = fs::read(job.join("Translation.log")) {
+                    let end = log.len().saturating_sub(2000);
+                    eprintln!(
+                        "TeX fixture error: {}",
+                        String::from_utf8_lossy(&log[end..])
+                    );
+                }
                 return Err("TEX_FAILED".into());
             }
             break;

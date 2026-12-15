@@ -29,7 +29,7 @@ Architecture: amd64
 Maintainer: yiyabo <129351686+yiyabo@users.noreply.github.com>
 Depends: libwebkit2gtk-4.1-0 (>= 2.48), libgtk-3-0t64, libayatana-appindicator3-1, libdbus-1-3, libc6 (>= 2.39), libssl3t64
 Recommends: gnome-keyring, fonts-noto-cjk
-Suggests: texlive-xetex, texlive-lang-chinese, texlive-latex-extra, texlive-fonts-recommended, tex-gyre, lmodern
+Suggests: texlive-xetex, texlive-lang-chinese, texlive-latex-extra, texlive-fonts-recommended, tex-gyre, fonts-texgyre, lmodern
 Homepage: https://github.com/yiyabo/RPDF
 Description: Bilingual PDF reader with annotations and optional AI
 CONTROL

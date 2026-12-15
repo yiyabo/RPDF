@@ -35,7 +35,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libdbus-1-dev libssl-dev libgtk-3-dev xvfb xauth dbus-x11 fonts-noto-cjk python3-pil texlive-xetex texlive-lang-chinese texlive-latex-extra texlive-fonts-recommended tex-gyre lmodern
+          sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libdbus-1-dev libssl-dev libgtk-3-dev xvfb xauth dbus-x11 fonts-noto-cjk python3-pil texlive-xetex texlive-lang-chinese texlive-latex-extra texlive-fonts-recommended tex-gyre fonts-texgyre lmodern
       - name: Windows TeX Live
         if: runner.os == 'Windows'
         uses: TeX-Live/setup-texlive-action@eb78d21f41941476d9121e3a0abcab73265c876f # v4
@@ -45,7 +45,12 @@ jobs:
             fandol xecjk ctex zhnumber everysel lm tex-gyre
             fancyhdr needspace environ trimspaces etoolbox xpatch
       - name: Check XeLaTeX installation
-        run: xelatex --version
+        shell: bash
+        run: |
+          xelatex --version
+          for font in texgyretermes-regular.otf texgyreheros-bold.otf FandolSong-Regular.otf; do
+            kpsewhich "$font" || { echo "Missing font $font"; exit 1; }
+          done
       - uses: actions/cache@v4
         with:
           path: |
