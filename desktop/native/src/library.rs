@@ -41,7 +41,7 @@ impl Library {
 fn err(e: std::io::Error) -> String {
     format!("IO: {e}")
 }
-fn atomic(path: &Path, data: &[u8]) -> Result<(), String> {
+pub(crate) fn atomic(path: &Path, data: &[u8]) -> Result<(), String> {
     let mut temp = NamedTempFile::new_in(path.parent().ok_or("BAD_PATH")?).map_err(err)?;
     temp.write_all(data).map_err(err)?;
     temp.as_file().sync_all().map_err(err)?;
@@ -100,7 +100,12 @@ pub fn forget_pdf(db: State<Library>, id: String) -> Result<(), String> {
     if index.contains(&id) {
         return Err("IN_USE".into());
     }
-    fs::remove_file(db.file(&id)?).map_err(err)
+    let file = db.file(&id)?;
+    let cache = db.root.join("translations").join(&id);
+    if cache.exists() {
+        fs::remove_dir_all(cache).map_err(err)?;
+    }
+    fs::remove_file(file).map_err(err)
 }
 #[tauri::command]
 pub fn pending_name(db: State<Library>) -> Option<String> {
@@ -130,7 +135,17 @@ pub async fn export_pdf(db: State<'_, Library>, request: Request<'_>) -> Result<
     let bytes = pdf_body(&request)?.to_owned();
     let Some(file) = rfd::AsyncFileDialog::new()
         .add_filter("PDF", &["pdf"])
-        .set_file_name("RPDF-annotated.pdf")
+        .set_file_name(
+            match request
+                .headers()
+                .get("x-rpdf-kind")
+                .and_then(|h| h.to_str().ok())
+            {
+                Some("translation") => "RPDF-Translation.pdf",
+                Some("parallel") => "RPDF-Bilingual.pdf",
+                _ => "RPDF-annotated.pdf",
+            },
+        )
         .save_file()
         .await
     else {

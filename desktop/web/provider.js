@@ -161,8 +161,8 @@ export function settings(ai) {
       '</label>' +
       '<p class="tip">' +
       t(
-        '默认只在本次会话使用新密钥。问答发送所选范围与近期对话，翻译仅发送选文。测试会发送简短消息，可能计费。',
-        'New keys last for this session by default. Chat sends the chosen scope and recent exchanges. Translation sends only the selection. Testing sends a short message and may incur a charge.',
+        '默认只在本次会话使用新密钥。问答发送所选范围与近期对话，划词翻译发送选文，全文翻译按模式发送各页图文或文字。测试会发送简短消息，可能计费。',
+        'New keys last for this session by default. Chat sends the chosen scope and recent exchanges. Selection translation sends the passage. Full translation sends text and optionally page images. Testing sends a short message and may incur a charge.',
       ) +
       '</p><div class="error"></div>',
     t('保存并使用', 'Save and use'),

@@ -193,6 +193,7 @@ function removeBooks(books) {
       }
       drawHome();
       for (const book of books) {
+        await ai.full.forget(book.id);
         ai.forget(book.id);
         await forget(book.id);
       }
@@ -486,7 +487,7 @@ document.addEventListener('drop', (e) => {
     dragID = '';
     return;
   }
-  if (!$('#sheet').open) importFiles([...e.dataTransfer.files], id);
+  if (!$('dialog[open]')) importFiles([...e.dataTransfer.files], id);
 });
 document.addEventListener('pointerdown', (e) => {
   if (!e.target.closest('#popup')) $('#popup').hidden = true;
@@ -494,7 +495,7 @@ document.addEventListener('pointerdown', (e) => {
 window.addEventListener('blur', () => ($('#popup').hidden = true));
 window.addEventListener('resize', () => ($('#popup').hidden = true));
 document.addEventListener('keydown', (e) => {
-  if (!reader || $('#sheet').open) return;
+  if (!reader || $('dialog[open]')) return;
   if (e.key === 'Escape' && !$('#popup').hidden) {
     $('#popup').hidden = true;
     return;
@@ -577,7 +578,7 @@ $('#files').onchange = (e) => {
 async function receivePDFs() {
   if (!native) return;
   requested = true;
-  if (!reader || busy || $('#sheet').open) return;
+  if (!reader || busy || $('dialog[open]')) return;
   requested = false;
   const files = [];
   for (let name; (name = await call('pending_name')); ) {
@@ -591,9 +592,11 @@ async function receivePDFs() {
   if (files.length) await importFiles(files, 'all');
 }
 window.receivePDFs = receivePDFs;
-$('#sheet').addEventListener('close', () => {
-  if (requested) receivePDFs();
-});
+document.querySelectorAll('dialog').forEach((el) =>
+  el.addEventListener('close', () => {
+    if (requested) receivePDFs();
+  }),
+);
 async function startup() {
   library = await load();
   if (!library) {

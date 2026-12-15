@@ -62,7 +62,7 @@ pub fn set_key(
 #[derive(Deserialize, serde::Serialize)]
 pub struct Message {
     role: String,
-    content: String,
+    content: serde_json::Value,
 }
 #[derive(Deserialize)]
 pub struct Query {
@@ -70,6 +70,8 @@ pub struct Query {
     url: String,
     model: String,
     stream: bool,
+    #[serde(default)]
+    layout: bool,
     messages: Vec<Message>,
     auth: String,
     #[serde(default)]
@@ -109,9 +111,15 @@ pub async fn complete(
         .redirect(Policy::none())
         .build()
         .map_err(|_| "NETWORK")?;
-    let mut req = client.post(url).json(&serde_json::json!({
+    let mut payload = serde_json::json!({
         "model":query.model,"messages":query.messages,"stream":query.stream
-    }));
+    });
+    if query.layout && url.host_str() == Some("api.deepseek.com") {
+        payload["thinking"] = serde_json::json!({"type":"disabled"});
+        payload["response_format"] = serde_json::json!({"type":"json_object"});
+        payload["max_tokens"] = serde_json::json!(16000);
+    }
+    let mut req = client.post(url).json(&payload);
     if !key.is_empty() {
         req = req.bearer_auth(key);
     }

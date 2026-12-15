@@ -1,6 +1,8 @@
 import { $, $$, pageLabel } from './ui.js';
 import { native, call, load } from './store.js';
 import { parse, exported, pageText } from './document.js';
+import { pairPDF } from './layout.js';
+import { readPDF } from './store.js';
 import { send } from './provider.js';
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -51,6 +53,24 @@ export async function smoke({ library, reader, ai, write, drawHome, initLang }) 
         'persisted marks and groups after restart',
       );
       assert(hills.marks[0].lines.length > 1, 'persisted line geometry');
+      if (native) {
+        await ai.full.show();
+        assert(
+          ai.full.state?.pages.length === 3 &&
+            ai.full.state?.map?.starts.length === 3 &&
+            ai.full.spec.mode === 'vision' &&
+            ai.full.spec.terms === 'mist = 雾',
+          'restored full translation and glossary after restart',
+        );
+        const bytes = new Uint8Array(await call('read_edition', { spec: ai.full.spec }));
+        const reopened = await parse(bytes);
+        assert(
+          (await pageText(reopened, 1)).replace(/\s/g, '').includes('连续译文'),
+          'reopen typeset PDF without API',
+        );
+        await reopened.loadingTask.destroy();
+        $('#full-dialog').close();
+      }
       reader.remove(hills.marks[0]);
       $('#sheet form').requestSubmit();
       await wait(150);
@@ -149,6 +169,57 @@ export async function smoke({ library, reader, ai, write, drawHome, initLang }) 
       html.includes('katex') && html.includes('data-page="2"') && !html.includes('<img'),
       'local math and references',
     );
+    if (native) {
+      const job = ai.full;
+      reader.showTab('translate');
+      $('[data-full]').click();
+      await until(() => job.state && !job.state.pages.length, 'open full translation');
+      assert(job.state.compiler && $('#full-dialog').open, 'XeLaTeX available');
+      $('#full-language').value = '简体中文';
+      $('#full-language').dispatchEvent(new Event('change'));
+      $('#full-terms').value = 'mist = 雾';
+      $('#full-terms').dispatchEvent(new Event('input'));
+      $('#full-dialog button[data-mode=vision]').click();
+      await until(() => job.state, 'select vision');
+      const first = job.start();
+      await until(() => job.state.pages.length > 0 || !job.busy, 'cache one page ' + job.message);
+      job.stop();
+      await first;
+      assert(
+        job.state.pages.length > 0 && job.state.pages.length < 3,
+        'pause and persist first page ' + job.message,
+      );
+      await job.start();
+      const spec = job.spec;
+      const map = job.state.map;
+      assert(
+        map?.figures === 3 && map.equations === 3 && map.starts.length === 3,
+        'compiled three translated pages, figures and equations ' + job.message,
+      );
+      const translated = new Uint8Array(await call('read_edition', { spec }));
+      const pair = await pairPDF(await readPDF(hills.id), translated, map.starts);
+      const check = await parse(pair);
+      const line = (await pageText(check, 1)).replace(/\s/g, '');
+      assert(
+        check.numPages >= 3 && line.includes('连续译文') && line.includes('时间有两种走法'),
+        'bilingual PDF with selectable source and translation',
+      );
+      await check.loadingTask.destroy();
+      $('#full-dialog button[data-act=parallel]').click();
+      await until(() => $('#edition-paper .textLayer span'), 'bilingual preview');
+      assert(!!$('#edition[open] [data-act=parallel][aria-pressed=true]'), 'preview opened');
+      $('#edition [data-act=translation]').click();
+      await until(
+        () => $('#edition [data-act=translation][aria-pressed=true]') && $('#edition .textLayer span'),
+        'switch to translation',
+      );
+      $('#edition [data-act=close]').click();
+      await wait(200);
+      await job.show();
+      await job.start();
+      assert(job.state.map?.equations === 3, 'typeset again from cache');
+      $('#full-dialog').close();
+    }
     reader.home();
     const g = { id: 'smoke', name: 'Smoke group', color: 1 };
     library.groups.push(g);

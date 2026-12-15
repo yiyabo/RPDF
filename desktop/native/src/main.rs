@@ -2,8 +2,10 @@
     all(not(debug_assertions), target_os = "windows"),
     windows_subsystem = "windows"
 )]
+mod edition;
 mod library;
 mod model;
+mod tex;
 #[cfg(not(test))]
 use library::*;
 #[cfg(not(test))]
@@ -63,6 +65,11 @@ fn main() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            edition::edition_status,
+            edition::save_translation_page,
+            edition::compile_edition,
+            edition::read_edition,
+            edition::export_edition,
             read_library,
             save_library,
             store_pdf,

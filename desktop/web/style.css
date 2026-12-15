@@ -1402,3 +1402,209 @@ summary {
     padding: 0 22px 28px;
   }
 }
+
+.full-trigger {
+  padding: 9px 12px;
+  margin: 0 15px 9px;
+  border-radius: 10px;
+  color: var(--green);
+  background: #edf4f0;
+  font-size: 13px;
+  font-weight: 550;
+  flex: none;
+}
+.full-trigger small {
+  font:
+    14px Georgia,
+    serif;
+}
+.full-trigger svg:last-child {
+  width: 14px;
+}
+#full-dialog {
+  width: 558px;
+  padding: 26px;
+  background: #fcfdfc;
+}
+#full-dialog header {
+  gap: 12px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--rule);
+}
+#full-dialog header b {
+  height: 46px;
+  width: 46px;
+  display: grid;
+  place-items: center;
+  border-radius: 13px;
+  background: #e5f1eb;
+  color: var(--green);
+}
+#full-dialog header b svg {
+  width: 24px;
+  height: 24px;
+}
+#full-dialog header div {
+  flex: 1;
+  min-width: 0;
+}
+#full-dialog header small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#full-dialog section {
+  gap: 16px;
+}
+.full-options,
+.choice,
+.progress-panel strong {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.full-options {
+  justify-content: space-between;
+}
+#full-dialog label {
+  gap: 20px;
+}
+#full-dialog label input {
+  width: 100%;
+  flex: 1;
+}
+#full-dialog label select {
+  width: 140px;
+}
+.choice {
+  gap: 2px;
+  padding: 3px;
+  border-radius: 10px;
+  background: #edf2ef;
+  flex-shrink: 0;
+}
+.choice button {
+  font-size: 13px;
+  padding: 6px 12px;
+  color: var(--muted);
+}
+.choice button[aria-pressed='true'] {
+  background: white;
+  box-shadow: 0 1px 3px #16272323;
+  color: var(--green);
+  font-weight: 600;
+}
+.progress-panel {
+  padding: 15px;
+  background: #edf4ef;
+  border-radius: 12px;
+  font-size: 13px;
+}
+.progress-panel strong {
+  color: var(--green);
+  font-variant-numeric: tabular-nums;
+}
+.progress-panel progress {
+  width: 100%;
+  height: 6px;
+  display: block;
+  accent-color: var(--green);
+  margin: 12px 0;
+  border: 0;
+}
+.progress-panel progress::-webkit-progress-bar {
+  border-radius: 6px;
+  background: #d7e5dd;
+}
+.progress-panel progress::-webkit-progress-value {
+  border-radius: 6px;
+  background: var(--green);
+}
+.progress-panel div,
+.full-scope,
+.full-error {
+  font-size: 12.5px;
+  color: var(--muted);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.progress-panel div {
+  max-height: 64px;
+  overflow: auto;
+}
+.full-error {
+  color: #a34d32;
+  user-select: text;
+  -webkit-user-select: text;
+}
+#full-dialog footer {
+  font-size: 13px;
+  gap: 7px;
+}
+#full-dialog footer button {
+  padding: 8px 10px;
+}
+#edition {
+  position: fixed;
+  inset: 0;
+  padding: 0;
+  border-radius: 0;
+  width: 100%;
+  max-width: 100%;
+  height: 100%;
+  max-height: 100%;
+  background: var(--stage);
+}
+#edition[open] {
+  display: flex;
+  flex-direction: column;
+}
+#edition header {
+  height: 56px;
+  flex: none;
+  background: white;
+  padding: 0 16px;
+  gap: 8px;
+  font-size: 13px;
+  border-bottom: 1px solid var(--rule);
+}
+#edition header span {
+  font-variant-numeric: tabular-nums;
+}
+#edition header #edition-number {
+  padding: 4px;
+  width: 48px;
+  text-align: center;
+}
+#edition-paper {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 18px;
+  outline: none;
+  user-select: text;
+  -webkit-user-select: text;
+  overflow-anchor: none;
+}
+#edition-paper .pdf-page {
+  margin: 0 auto 18px;
+}
+#edition-status:not(:empty) {
+  position: absolute;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: white;
+  box-shadow: var(--shadow);
+  border-radius: 12px;
+  padding: 10px 17px;
+  color: var(--green);
+  max-width: 80%;
+}
+@media (max-width: 1060px) {
+  #tools [data-act='full-translation'] {
+    display: none;
+  }
+}

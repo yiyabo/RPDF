@@ -2,6 +2,7 @@ import { $, esc, t, tool, icon, uid, copy, pageLabel, toast } from './ui.js';
 import { native, call } from './store.js';
 import { settings, send, failure, vendor } from './provider.js';
 import { pageText } from './document.js';
+import { DocumentTranslation } from './translation.js';
 const math = 'Use Markdown, \\(x\\) for inline math and \\[x\\] for display equations.';
 const languages = [
   '简体中文',
@@ -21,6 +22,7 @@ export class Assistant {
     this.save = save;
     this.sessions = new Map();
     this.keys = new Set();
+    this.full = new DocumentTranslation(this);
   }
   get profile() {
     return this.config.profiles[this.config.vendor];
@@ -360,6 +362,13 @@ export class Assistant {
         '<select id="lang">' +
         languages.map((l) => '<option>' + l + '</option>').join('') +
         '</select></div>' +
+        '<button data-full class="full-trigger">' +
+        icon('FileSearch') +
+        '<span data-full-label>' +
+        t('全文翻译', 'Translate PDF') +
+        '</span><i></i><small>LaTeX</small>' +
+        icon('ChevronRight') +
+        '</button>' +
         '<div id="thread">' +
         (this.translation
           ? ''
@@ -429,6 +438,7 @@ export class Assistant {
     area.onclick = (e) => {
       const b = e.target.closest('button');
       if (!b) return;
+      if (b.hasAttribute('data-full')) return this.full.show();
       if (b.dataset.page) return this.reader.go(+b.dataset.page);
       if (b.dataset.copy) {
         const m = [...this.history, this.translation].find((x) => x?.id === b.dataset.copy);
@@ -474,6 +484,7 @@ export class Assistant {
         this.ask(prompt[q]);
       }
     };
+    if (this.full.busy) this.full.paint();
     this.transcript();
     if (chat) $('#thread').scrollTop = $('#thread').scrollHeight;
   }

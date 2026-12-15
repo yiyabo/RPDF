@@ -20,7 +20,7 @@ try {
       env: { ...process.env, RPDF_CHECK: root, RPDF_PORT: String(port) },
       stdio: 'inherit',
     });
-    const timeout = setTimeout(() => child.kill(), 80000);
+    const timeout = setTimeout(() => child.kill(), 180000);
     const [code] = await once(child, 'exit');
     clearTimeout(timeout);
     const report = await readFile(result, 'utf8').catch(

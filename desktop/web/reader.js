@@ -496,6 +496,12 @@ export class Reader {
       tool('colors', 'ChevronDown', t('高亮颜色', 'Colors')) +
       tool('note', 'SquarePen', t('写批注', 'New note') + ' · Ctrl+N') +
       '<s></s>' +
+      tool(
+        'full-translation',
+        'FileSearch',
+        t('全文翻译', 'Translate PDF') + ' · Ctrl+Shift+D',
+        this.ai.full.busy,
+      ) +
       tool('find', 'Search', t('查找', 'Find') + ' · Ctrl+F') +
       tool('focus', 'Maximize2', t('专注阅读', 'Focus mode') + ' · Ctrl+Shift+F') +
       tool('right', 'PanelRight', t('侧栏', 'Inspector') + ' · Ctrl+2', this.library.right);
@@ -600,6 +606,8 @@ export class Reader {
         return this.note();
       case 'focus':
         return this.toggleFocus();
+      case 'full-translation':
+        return this.ai.full.show();
       case 'find':
         return this.find();
       case 'left':
@@ -652,6 +660,7 @@ export class Reader {
       0: () => this.setZoom((scroll.clientWidth - 44) / this.pages[this.page - 1].w),
     };
     if (e.shiftKey) {
+      actions.d = () => this.ai.full.show();
       actions.t = () => this.translate(false);
       actions.e = () => this.export(this.book);
     }
