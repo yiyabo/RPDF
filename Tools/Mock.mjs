@@ -7,6 +7,20 @@ const server=http.createServer(async(req,res)=>{
     const prompt=body.messages.at(-1).content, system=body.messages[0].content;
     const translating=system.includes("学术译者") || system.startsWith("Translate the supplied passage into ");
     if (req.url!=="/v1/chat/completions" || body.model!=="fixture") {res.writeHead(404);res.end();return}
+    if(system.startsWith("Translate one academic PDF page")){
+        const img=prompt[0]?.image_url?.url;
+        const n=Number(prompt[1]?.text?.match(/^Page (\d+)/)?.[1]);
+        if(!n || !img?.startsWith("data:image/jpeg;base64,") || img.length<5000) {
+            res.writeHead(400);res.end();return;
+        }
+        const blocks=[{kind:"heading",text:"连续译文 "+n},
+          {kind:"paragraph",text:"选文测试，保留 25% 与 A_B，按原页排列。"},
+          {kind:"equation",text:String.raw`x=\frac{a}{b}`},
+          {kind:"figure",text:"",box:[100,120,900,375]}];
+        await new Promise(resolve=>setTimeout(resolve,n === 1 ? 60 : 1700));
+        res.writeHead(200,{"Content-Type":"application/json"});
+        res.end(JSON.stringify({choices:[{message:{content:JSON.stringify({blocks})}}]}));return;
+    }
     if (prompt==="deny") {res.writeHead(401);res.end();return}
     if (translating && (body.messages.length!==2 || (!prompt.startsWith("For a fixed") && !prompt.startsWith("在山里") && !["沿着其中一条细线","鞋底沾满了松针","半山有一座只剩下石基的亭子"].includes(prompt)))) {
         res.writeHead(400);res.end();return

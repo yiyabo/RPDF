@@ -80,6 +80,11 @@ func runAI(_ a:AppDelegate,_ dir:URL) {
             expect(ai.messages.last?.complete==true && ai.messages.last?.output.contains("叶子")==true,"full board: PDF extraction and streaming")
             snap(a,dir,"math")
             if let view = web(window.contentView!) {
+                // A new WebKit content process can still be loading after the stream has ended.
+                for _ in 0..<80 {
+                    if (try? await view.evaluateJavaScript("typeof markdown === 'function' && !!document.querySelector('.katex-display')") as? Bool) == true { break }
+                    await pause(0.10)
+                }
                 let count = try await view.evaluateJavaScript("document.querySelectorAll('.katex').length") as? Int
                 let display = try await view.evaluateJavaScript("document.querySelectorAll('.katex-display').length") as? Int
                 let table = try await view.evaluateJavaScript("document.querySelectorAll('table').length") as? Int

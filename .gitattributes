@@ -5,3 +5,4 @@
 *.png binary
 Resources/Typeset/katex.min.* linguist-vendored
 Resources/Typeset/markdown-it.js linguist-vendored
+*.tex text eol=lf

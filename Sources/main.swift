@@ -162,6 +162,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         add(view,tr("显示或隐藏页面"),"1") { r.shelf.left.toggle(); r.saveLater() }
         add(view,tr("显示或隐藏右侧栏"),"2") { r.shelf.right.toggle(); r.saveLater() }
         add(view,tr("AI 问答"),"j") { r.showPanel(.ask) }
+        add(view,tr("全文翻译…","Translate PDF…"),"d",shift) { Task { @MainActor in r.translation.show(r) } }
         add(view,tr("翻译选文"),"t",shift) { r.translateSelection() }
         add(view,tr("专注阅读"),"f",shift) { r.toggleFocus() }
         view.addItem(.separator())

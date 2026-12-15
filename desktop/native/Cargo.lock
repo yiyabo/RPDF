@@ -3394,9 +3394,11 @@ dependencies = [
 
 [[package]]
 name = "rpdf"
-version = "2.6.0-preview.1"
+version = "2.6.0"
 dependencies = [
+ "base64 0.22.1",
  "keyring",
+ "regex",
  "reqwest 0.12.28",
  "rfd",
  "serde",

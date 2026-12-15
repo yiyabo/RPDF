@@ -99,7 +99,7 @@ struct ModelSettings: View {
             }
             VStack(alignment:.leading,spacing:6) {
                 Label(tr("使用自己的 API 额度"),systemImage:"lock.shield").fontWeight(.medium).foregroundStyle(Color.pine)
-                Text(tr("问答发送所选范围的文本、问题和最近三轮对话。翻译只发送选文。连接测试会向供应商发送一句测试消息，可能产生少量费用。"))
+                Text(tr("问答会发送所选正文及近期对话。划词翻译发送选文，全文翻译按模式发送各页文字或图文。模型请求可能计费。","Chat sends the selected scope and recent messages. Selection translation sends a passage. Full translation sends page text or images and text. API charges may apply."))
                     .font(.system(size:12)).lineSpacing(4).foregroundStyle(Color.muted).fixedSize(horizontal:false,vertical:true)
             }.padding(14).frame(maxWidth:.infinity,alignment:.leading).background(Color(0xF0F5F2),in:RoundedRectangle(cornerRadius:10))
             if !info.isEmpty { Text(info).font(.callout).foregroundStyle(success ? Color.pine : Color(0xB4583D)).fixedSize(horizontal:false,vertical:true) }
@@ -220,6 +220,7 @@ struct AIWorkspace: View {
                     .menuStyle(.borderlessButton).fixedSize()
             }.padding(.horizontal,16).frame(height:41).background(Color(0xF0F4F1),in:RoundedRectangle(cornerRadius:10))
                 .padding(.horizontal,16).padding(.vertical,6)
+            TranslationAction(reader:r,job:r.translation)
             if let result = ai.result {
                 Typeset(reader:r,rows:[result],translation:true).id(result.id)
             } else {
@@ -244,7 +245,7 @@ struct AIWorkspace: View {
                     ai.change{$0.auto = on}
                 })) { Text(tr("选中后自动翻译")).fontWeight(.medium).frame(maxWidth:.infinity,alignment:.leading) }
                     .toggleStyle(.switch).controlSize(.small)
-                Text(ai.prefs.auto ? tr("选文将自动发送至 \(ai.prefs.selected.label)，按模型用量计费。","Selected text goes to \(ai.prefs.selected.label). Usage charges may apply.") : tr("关闭时，仅在你点击翻译后发送选文。"))
+                Text(ai.prefs.auto ? tr("选文将自动发送至 \(ai.prefs.selected.label)，按模型用量计费。","Selected text goes to \(ai.prefs.selected.label). Usage charges may apply.") : tr("关闭后需手动翻译选文。全文翻译单独启动。","Selection translation is manual. Full translation starts separately."))
                     .font(.system(size:11.5)).lineSpacing(3).foregroundStyle(Color.muted)
                 Button {
                     if ai.translating { ai.stopTranslation() }

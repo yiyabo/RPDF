@@ -1,7 +1,7 @@
 {
   "name": "rpdf-desktop",
   "private": true,
-  "version": "2.6.0-preview.1",
+  "version": "2.6.0",
   "description": "RPDF for Windows and Linux",
   "type": "module",
   "license": "MIT",

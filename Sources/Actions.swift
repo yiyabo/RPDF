@@ -53,6 +53,7 @@ extension Reader {
             view.needsDisplay = true
             return
         }
+        translation.forget(obsolete,storage:storage)
         assistant.forget(obsolete)
         if wasOpen {
             closeSearch()

@@ -42,6 +42,10 @@ func runChecks(_ a:AppDelegate,_ tmp:URL) {
     print("docView",r.view.documentView?.frame as Any, "clip",r.view.documentView?.enclosingScrollView?.contentView.bounds as Any)
     snap(a,tmp,"window")
     if mode == "preview" { finish(); return }
+    if mode == "translation" || mode == "translationRestore" {
+        Task { @MainActor in await checkTranslation(a,tmp,cachedOnly:mode == "translationRestore") }
+        return
+    }
     if mode == "ai" { runAI(a,tmp);return }
     if mode == "language" || mode == "languageRestore" {
         Task { @MainActor in await checkLanguage(a,tmp,restore:mode == "languageRestore") }

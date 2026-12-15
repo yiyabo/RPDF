@@ -1,6 +1,6 @@
 {
   "productName": "RPDF",
-  "version": "2.6.0-preview.1",
+  "version": "2.6.0",
   "identifier": "studio.zhijian.rpdf.desktop",
   "build": {
     "frontendDist": "../dist"

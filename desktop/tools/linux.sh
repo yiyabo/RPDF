@@ -22,20 +22,21 @@ StartupNotify=true
 ENTRY
 cat > "$pkg/DEBIAN/control" <<'CONTROL'
 Package: rpdf
-Version: 2.6.0~preview.1
+Version: 2.6.0
 Section: office
 Priority: optional
 Architecture: amd64
 Maintainer: yiyabo <129351686+yiyabo@users.noreply.github.com>
 Depends: libwebkit2gtk-4.1-0 (>= 2.48), libgtk-3-0t64, libayatana-appindicator3-1, libdbus-1-3, libc6 (>= 2.39), libssl3t64
 Recommends: gnome-keyring, fonts-noto-cjk
+Suggests: texlive-xetex, texlive-lang-chinese, texlive-latex-extra, texlive-fonts-recommended, tex-gyre, lmodern
 Homepage: https://github.com/yiyabo/RPDF
 Description: Bilingual PDF reader with annotations and optional AI
 CONTROL
-deb="$out/RPDF-2.6.0-preview.1-Linux-amd64.deb"
+deb="$out/RPDF-2.6.0-Linux-amd64.deb"
 dpkg-deb --root-owner-group --build "$pkg" "$deb"
 cp -p native/target/release/rpdf ../LICENSE dist/notices.txt out/RPDF/
-tar -C out -czf "$out/RPDF-2.6.0-preview.1-Linux-x64.tar.gz" RPDF
+tar -C out -czf "$out/RPDF-2.6.0-Linux-x64.tar.gz" RPDF
 if [[ "${GITHUB_ACTIONS:-}" == "true" ]]; then
     sudo apt-get install -y "./$deb"
     cmp /usr/bin/rpdf native/target/release/rpdf

@@ -1,0 +1,44 @@
+\documentclass[11pt]{article}
+\usepackage[paperwidth=595bp,paperheight=842bp,left=46bp,right=46bp,top=62bp,bottom=55bp,headheight=23bp,headsep=9bp,footskip=29bp]{geometry}
+\usepackage{lmodern,xeCJK,amsmath,amssymb,graphicx,xcolor,fancyhdr,needspace}
+\setmainfont{texgyretermes-regular.otf}[BoldFont=texgyretermes-bold.otf,ItalicFont=texgyretermes-italic.otf]
+\setsansfont{texgyreheros-regular.otf}[BoldFont=texgyreheros-bold.otf]
+@@FONTS@@
+\definecolor{Pine}{HTML}{206A5B}
+\definecolor{Ink}{HTML}{182B2C}
+\definecolor{Mist}{HTML}{506663}
+\definecolor{Rule}{HTML}{B9D1CB}
+\newcommand{\sourcepage}{1}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\sffamily\fontsize{9}{12}\selectfont\color{Pine}\textbf{RPDF}\quad / \quad @@LANGUAGE@@}
+\fancyhead[R]{\sffamily\fontsize{9}{12}\selectfont\color{Pine}SOURCE \quad\textbf{\sourcepage}}
+\fancyfoot[L]{\sffamily\fontsize{8}{11}\selectfont\color{Mist}RPDF\quad / \quad AI TRANSLATION}
+\fancyfoot[R]{\sffamily\small\color{Pine}\thepage}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{Rule}\leaders\hrule height .5bp\hfill}}
+\renewcommand{\footrule}{\hbox to\headwidth{\color{Rule}\leaders\hrule height .35bp\hfill}}
+\setlength{\parindent}{0pt}\setlength{\parskip}{0pt}
+\emergencystretch=4em \tolerance=2200 \raggedbottom
+\widowpenalty=5000 \clubpenalty=5000
+\newcommand{\Source}[1]{\clearpage\renewcommand{\sourcepage}{#1}\typeout{RPDFSTART:#1:\thepage}}
+% Avoid a mostly blank continuation if a plate or the final lines just miss fitting.
+\newbox\RPageBox
+\newcommand{\BeginFit}{\setbox\RPageBox=\vbox\bgroup\hsize=\linewidth}
+\newcommand{\EndFit}{\par\unskip\egroup
+  \ifdim\dimexpr\ht\RPageBox+\dp\RPageBox\relax>\textheight
+    \ifdim\dimexpr\ht\RPageBox+\dp\RPageBox\relax<1.18\textheight
+      \noindent\makebox[\linewidth][c]{\resizebox*{!}{.993\textheight}{\box\RPageBox}}\par
+    \else\unvbox\RPageBox\fi
+  \else\unvbox\RPageBox\fi}
+\newcommand{\RTitle}[1]{{\bfseries\fontsize{21}{29}\selectfont #1\par}\vspace{10bp}}
+\newcommand{\RHead}[1]{\Needspace{62bp}\par\addvspace{10bp}{\sffamily\color{Pine}\fontsize{14.2}{20}\selectfont\bfseries #1\par}\nobreak\vspace{4bp}}
+\newcommand{\RBody}[1]{#1\par\addvspace{6bp}}
+\newcommand{\RCaption}[1]{{\color{Mist}\fontsize{10.1}{15.5}\selectfont #1\par}\addvspace{10bp}}
+\newcommand{\RRef}[1]{{\fontsize{10.4}{15.2}\selectfont\hangindent=1.5em #1\par}\addvspace{5bp}}
+\newcommand{\RMeta}[1]{{\fontsize{9.8}{14}\selectfont\color{Mist}#1\par}\addvspace{4bp}}
+\newcommand{\RImage}[1]{\par\noindent\makebox[\linewidth][c]{\includegraphics[width=\linewidth,height=.685\textheight,keepaspectratio]{#1}}\par\nobreak\vspace{6bp}}
+\newsavebox{\rmathbox}
+\newcommand{\RFormula}[2]{\par\addvspace{6bp}\sbox{\rmathbox}{$\displaystyle #1$}%
+  \noindent\makebox[.93\linewidth][c]{\ifdim\wd\rmathbox>.92\linewidth\resizebox{.92\linewidth}{!}{\usebox{\rmathbox}}\else\usebox{\rmathbox}\fi}%
+  \hfill\if\relax\detokenize{#2}\relax\else(#2)\fi\par\addvspace{11bp}}
+\begin{document}
+\color{Ink}\fontsize{11.6}{18.5}\selectfont

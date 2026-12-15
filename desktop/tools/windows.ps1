@@ -3,7 +3,7 @@ New-Item -ItemType Directory -Force out, out/portable | Out-Null
 Copy-Item native/target/release/rpdf.exe out/portable/RPDF.exe
 Copy-Item dist/notices.txt out/portable/NOTICES.txt
 Copy-Item ../LICENSE out/portable/LICENSE
-Compress-Archive -Path out/portable/* -DestinationPath out/RPDF-2.6.0-preview.1-Windows-x64-Portable.zip -Force
+Compress-Archive -Path out/portable/* -DestinationPath out/RPDF-2.6.0-Windows-x64-Portable.zip -Force
 $builder = Join-Path ([Environment]::GetFolderPath('ProgramFilesX86')) 'NSIS\makensis.exe'
 if (!(Test-Path $builder)) {
     choco install nsis -y --no-progress

@@ -5,6 +5,7 @@ import SwiftUI
 final class Reader: NSObject, ObservableObject, PDFDocumentDelegate {
     let storage: Storage
     let assistant: Assistant
+    let translation = DocumentTranslation()
     @Published var home = true
     @Published private(set) var language = InterfaceLanguage.current
     var refreshMenus: (() -> Void)?

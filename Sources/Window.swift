@@ -103,6 +103,7 @@ struct TopBar: View {
                     }
                     Glyph("square.and.pencil",tr("写批注  ⌘N"),size:16) { r.note() }
                     VRule()
+                    if width > 936 { TranslationAction(reader:r,job:r.translation,compact:true) }
                     Glyph("magnifyingglass",tr("文内搜索  ⌘F"),active:r.searchOpen,size:15) {
                         if r.searchOpen { r.closeSearch() } else { r.showSearch() }
                     }
@@ -235,6 +236,7 @@ struct Root: View {
             .clipped()
             .background(Color.white).foregroundStyle(Color.ink).tint(Color.pine)
             .background(ModelSheet(ai:r.assistant))
+            .background(TranslationSheet(reader:r,job:r.translation))
             .overlay {
                 if dropping {
                     RoundedRectangle(cornerRadius:15).fill(Color.pine.opacity(0.09))

@@ -14,7 +14,7 @@ if [[ "${CHECK:-0}" == "1" ]]; then
     plutil -replace CFBundleIdentifier -string studio.zhijian.PDFReader.checks "$app/Contents/Info.plist"
     plutil -remove CFBundleDocumentTypes "$app/Contents/Info.plist"
 fi
-cp Resources/*.pdf "$app/Contents/Resources/"
+cp Resources/*.pdf Resources/Translation.tex "$app/Contents/Resources/"
 for language in en zh-Hans; do
     plutil -lint "Resources/$language.lproj/Interface.strings"
     ditto "Resources/$language.lproj" "$app/Contents/Resources/$language.lproj"
