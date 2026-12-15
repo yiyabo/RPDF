@@ -84,4 +84,12 @@ The script builds for the host architecture and applies an ad hoc signature. Pas
 
 Run `./test.sh` in a graphical macOS session to test the library, reader, annotations and language switching. Run `./test-ai.sh` with Node.js installed to test the local loopback fixture, translation, math rendering and temporary Keychain credentials. The checks use a separate library. Keep the test window in front during the interaction tests. Release builds exclude test entry points.
 
+## License
+
+RPDF is licensed under the [MIT License](LICENSE).
+
 RPDF bundles [KaTeX](Resources/Typeset/KaTeX-LICENSE.txt) and [Markdown-it](Resources/Typeset/MarkdownIt-LICENSE.txt). See [third-party notices](THIRD_PARTY_NOTICES.txt).
+
+## Community
+
+[LINUX DO](https://linux.do/)

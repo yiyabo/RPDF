@@ -90,7 +90,14 @@ open build/RPDF.app
 
 在图形桌面运行 `./test.sh` 检查文库、选文、标注、导出、双语切换及重启。运行 `./test-ai.sh` 需要 Node.js，会启动仅监听本机回环地址的临时测试服务，校验问答、翻译、公式渲染、钥匙串读写和异常处理。测试使用独立临时文库及随机测试密钥，结束时移除测试密钥。测试消息由 Tools/Mock.mjs 提供，所有线上供应商只做请求构造检查。运行中请保持测试窗口位于前台。日志位于 build 下对应的 QA 或 AI 目录内，正式版不含测试入口。
 
+## 许可证
+
+RPDF 采用 [MIT 许可证](LICENSE)。
 
 ## 第三方组件
 
 数学排版使用 [KaTeX](Resources/Typeset/KaTeX-LICENSE.txt)，Markdown 渲染使用 [Markdown-it](Resources/Typeset/MarkdownIt-LICENSE.txt)。依赖的版权声明随仓库一并提供，见 [第三方声明](THIRD_PARTY_NOTICES.txt)。
+
+## 社区友链
+
+[LINUX DO](https://linux.do/)
