@@ -6,6 +6,7 @@ import UniformTypeIdentifiers
 // One foreground queue for the reader. The job captures a book, model and target
 // when it starts, so a later change of tab or book cannot redirect a request.
 final class DocumentTranslation: ObservableObject {
+    let setup = TypesetterSetup()
     @Published var visible = false
     @Published var mode: TranslationMode = .vision
     @Published var language = "简体中文"
@@ -46,10 +47,7 @@ final class DocumentTranslation: ObservableObject {
                 reader.notice = Notice(message:tr("请打开未加密的 PDF 后使用全文翻译。","Open an unencrypted PDF first."))
                 return
             }
-            if !reader.assistant.prefs.configured {
-                reader.assistant.setting = true
-                return
-            }
+            setup.check()
             if book != active.id {
                 terms = ""
                 let model = reader.assistant.prefs.current
@@ -99,7 +97,7 @@ final class DocumentTranslation: ObservableObject {
         }
     }
     @MainActor func start(_ r:Reader) {
-        guard !checking,!busy,let folder,let id=book,let current=r.active,current.id==id else {return}
+        guard !checking,!busy,!setup.working,let folder,let id=book,let current=r.active,current.id==id else {return}
         do {
             let profile = r.assistant.prefs.current
             let client = hasCache ? Connection(profile:profile,url:try profile.destination(),key:"") : try r.assistant.connection(profile)
@@ -203,7 +201,7 @@ struct TranslationSheet: View {
     @ObservedObject var job: DocumentTranslation
     var body: some View {
         Color.clear.sheet(isPresented:$job.visible) {
-            TranslationOptions(reader:reader,job:job).tint(Color.pine)
+            TranslationOptions(reader:reader,job:job,setup:job.setup).tint(Color.pine)
         }
     }
 }
@@ -211,6 +209,7 @@ struct TranslationSheet: View {
 struct TranslationOptions: View {
     @ObservedObject var reader: Reader
     @ObservedObject var job: DocumentTranslation
+    @ObservedObject var setup: TypesetterSetup
     private var actionName: String {
         if job.hasCache {return tr("仅重新排版","Rebuild locally")}
         return job.completed > 0 ? tr("继续翻译","Resume") : tr("开始翻译","Translate")
@@ -244,6 +243,7 @@ struct TranslationOptions: View {
                 TextField(tr("可选，例如 attention = 注意力","Optional, e.g. attention = 注意力"),text:$job.terms)
                     .textFieldStyle(.roundedBorder).controlSize(.large)
             }.disabled(job.busy)
+            if !job.busy { TypesetterPanel(setup:setup) }
             VStack(alignment:.leading,spacing:10) {
                 HStack {
                     Label(job.checking ? tr("检查本地缓存","Checking local cache") : job.typesetting ? tr("正在用 XeLaTeX 排版","Typesetting with XeLaTeX") : job.busy ? tr("正在翻译","Translating") : job.edition == nil ? (job.completed == 0 ? tr("等待开始","Ready to start") : tr("本地已保存","Saved locally")) : tr("译本已就绪","Ready to read"),systemImage:job.edition == nil ? "doc.on.doc" : "checkmark.circle.fill")
@@ -264,13 +264,12 @@ struct TranslationOptions: View {
             Group {
                 if job.hasCache {
                     Text(tr("译文已保存在本机。重新排版不会调用模型。","Saved locally. Rebuilding makes no API requests."))
+                } else if !reader.assistant.prefs.configured {
+                    Text(tr("请先设置翻译模型和 API 密钥。","Set up your model and API key to translate."))
                 } else {
                     let model = reader.assistant.prefs.current
                     let payload = job.mode == .vision ? tr("每页图像和文字","page images and text") : tr("每页文字","page text")
                     Text(tr("开始后将把\(payload)和术语表发送给 \(model.vendor.label)（\(model.model)），按 API 用量计费。仅补译未完成的页面。","Sends \(payload) and glossary to \(model.vendor.label) (\(model.model)). Usage charges apply. Completed pages are reused."))
-                }
-                if TranslationExport.compiler == nil {
-                    Text(tr("未找到 XeLaTeX。可先翻译、导出文字，安装 MacTeX 后再排版。","XeLaTeX not found. You can save the text and install MacTeX to typeset later."))
                 }
             }.font(.system(size:12)).foregroundStyle(Color.muted).lineSpacing(3).fixedSize(horizontal:false,vertical:true)
             if !job.status.isEmpty {
@@ -286,7 +285,15 @@ struct TranslationOptions: View {
                         Button(tr("查看文件","Show files")) {NSWorkspace.shared.open(folder)}
                     }
                     Spacer()
-                    Button(actionName){job.start(reader)}.disabled(job.checking || job.folder == nil || job.terms.count > 1200)
+                    if !job.hasCache && !reader.assistant.prefs.configured {
+                        Button(tr("设置模型","Set up model")) {
+                            job.visible=false
+                            DispatchQueue.main.asyncAfter(deadline:.now()+0.25) { reader.assistant.setting = true }
+                        }
+                    } else {
+                        Button(actionName){job.start(reader)}
+                            .disabled(setup.working || (!setup.ready && job.hasCache) || job.checking || job.folder == nil || job.terms.count > 1200)
+                    }
                     if job.edition != nil {
                         Button(tr("看译文","Translation")){job.preview(parallel:false)}
                         Button(tr("双语对照","Side by side")){job.preview(parallel:true)}.buttonStyle(.borderedProminent)
@@ -294,6 +301,7 @@ struct TranslationOptions: View {
                 }
             }.controlSize(.large)
         }.padding(26).frame(width:575).background(Color(0xFCFDFC))
+        .onChange(of:setup.ready){_,ready in if ready && !job.busy { job.status = "" } }
         .onChange(of:job.mode){_,_ in job.inspect(reader)}
         .onChange(of:job.language){_,_ in job.inspect(reader)}
         .onChange(of:job.terms){_,text in

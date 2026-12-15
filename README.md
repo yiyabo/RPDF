@@ -1,6 +1,6 @@
 # RPDF
 
-[简体中文](README.zh-CN.md) · [Download RPDF 2.6](https://github.com/yiyabo/RPDF/releases/tag/v2.6.0) · [Translate a PDF](#translate-a-pdf) · [Screenshots](#screenshots) · [Build from source](#build-from-source)
+[简体中文](README.zh-CN.md) · [Download RPDF 2.6.1](https://github.com/yiyabo/RPDF/releases/tag/v2.6.1) · [Translate a PDF](#translate-a-pdf) · [Screenshots](#screenshots) · [Build from source](#build-from-source)
 
 RPDF is a PDF reader for macOS, Windows and Linux. Group papers by project, highlight a passage across pages and jump from a note back to the text. Read offline or connect your own model to translate a selection or a whole paper.
 
@@ -10,13 +10,13 @@ RPDF is a PDF reader for macOS, Windows and Linux. Group papers by project, high
 
 | System | Installer | Archive |
 | --- | --- | --- |
-| macOS 14+ · Apple Silicon | [DMG](https://github.com/yiyabo/RPDF/releases/download/v2.6.0/RPDF-2.6.0-macOS-arm64.dmg) | [ZIP](https://github.com/yiyabo/RPDF/releases/download/v2.6.0/RPDF-2.6.0-macOS-arm64.zip) |
-| Windows · x64 | [Setup EXE](https://github.com/yiyabo/RPDF/releases/download/v2.6.0/RPDF-2.6.0-Windows-x64-Setup.exe) | [Portable ZIP](https://github.com/yiyabo/RPDF/releases/download/v2.6.0/RPDF-2.6.0-Windows-x64-Portable.zip) |
-| Ubuntu 24.04 · amd64 | [DEB](https://github.com/yiyabo/RPDF/releases/download/v2.6.0/RPDF-2.6.0-Linux-amd64.deb) | [Tarball](https://github.com/yiyabo/RPDF/releases/download/v2.6.0/RPDF-2.6.0-Linux-x64.tar.gz) |
+| macOS 14+ · Apple Silicon | [DMG](https://github.com/yiyabo/RPDF/releases/download/v2.6.1/RPDF-2.6.1-macOS-arm64.dmg) | [ZIP](https://github.com/yiyabo/RPDF/releases/download/v2.6.1/RPDF-2.6.1-macOS-arm64.zip) |
+| Windows · x64 | [Setup EXE](https://github.com/yiyabo/RPDF/releases/download/v2.6.1/RPDF-2.6.1-Windows-x64-Setup.exe) | [Portable ZIP](https://github.com/yiyabo/RPDF/releases/download/v2.6.1/RPDF-2.6.1-Windows-x64-Portable.zip) |
+| Ubuntu 24.04 · amd64 | [DEB](https://github.com/yiyabo/RPDF/releases/download/v2.6.1/RPDF-2.6.1-Linux-amd64.deb) | [Tarball](https://github.com/yiyabo/RPDF/releases/download/v2.6.1/RPDF-2.6.1-Linux-x64.tar.gz) |
 
-[SHA-256 checksums](https://github.com/yiyabo/RPDF/releases/download/v2.6.0/SHA256SUMS.txt) · [Windows and Linux installation, shortcuts and data locations](docs/desktop.md)
+[SHA-256 checksums](https://github.com/yiyabo/RPDF/releases/download/v2.6.1/SHA256SUMS.txt) · [Windows and Linux installation, shortcuts and data locations](docs/desktop.md)
 
-Windows builds are unsigned and require a current [WebView2 Runtime](https://developer.microsoft.com/en-us/microsoft-edge/webview2/). On Ubuntu, run `sudo apt install ./RPDF-2.6.0-Linux-amd64.deb`. The tarball requires the same shared libraries. Each platform keeps its own local library.
+Windows builds are unsigned and require a current [WebView2 Runtime](https://developer.microsoft.com/en-us/microsoft-edge/webview2/). On Ubuntu, run `sudo apt install ./RPDF-2.6.1-Linux-amd64.deb`. The tarball requires the same shared libraries. Each platform keeps its own local library.
 
 ## Translate a PDF
 
@@ -31,11 +31,20 @@ Windows builds are unsigned and require a current [WebView2 Runtime](https://dev
 
 ### Local typesetting
 
-**XeLaTeX is optional for reading, chat and selection translation.** Install it to generate full translated and side-by-side PDFs. RPDF can save the translated text before installation. Once all pages are cached, **Rebuild locally** runs without another model request.
+Open **Translate → Translate PDF**. RPDF tests the local XeLaTeX installation with a sample page of Chinese text and math. If it works, you can start right away. Otherwise, choose **Install** next to the download size. Once you see **XeLaTeX is ready**, choose **Translate**.
 
-- **Mac** — Install [MacTeX](https://tug.org/mactex/). RPDF looks in `/Library/TeX/texbin` first.
+The download is about **97 MB on Mac, 103 MB on Windows and 84 MB on Linux**. RPDF fetches [TinyTeX](https://github.com/rstudio/tinytex-releases/releases/tag/v2026.12.04) and the fonts and packages in its [download manifest](Resources/Typesetter.json). It verifies each SHA-256 before extraction and tests the result. Setup is private to RPDF, needs no administrator privileges and leaves your system PATH alone. It sends no document content or API key. You can cancel and retry.
+
+Choose **Later** to translate and save text first. After all pages are cached, install the component and choose **Rebuild locally** on Mac or **Rebuild** on Windows and Linux. This uses the saved pages without any further model requests. Reading, annotations, chat and selection translation work without XeLaTeX.
+
+<details>
+<summary>Manual installation and additional fonts</summary>
+
+- **Mac** — [MacTeX](https://tug.org/mactex/) provides XeLaTeX in `/Library/TeX/texbin`.
 - **Windows** — Install [TeX Live](https://tug.org/texlive/windows.html) with XeLaTeX and Chinese language support. Restart RPDF after adding its bin directory to PATH.
-- **Ubuntu 24.04** — Run `sudo apt install texlive-xetex texlive-lang-chinese texlive-latex-extra texlive-fonts-recommended tex-gyre fonts-texgyre lmodern`. For additional CJK languages on Linux, install `fonts-noto-cjk fonts-noto-cjk-extra`.
+- **Ubuntu 24.04** — Run `sudo apt install texlive-xetex texlive-lang-chinese texlive-latex-extra texlive-fonts-recommended tex-gyre fonts-texgyre lmodern`. For additional CJK languages, install `fonts-noto-cjk fonts-noto-cjk-extra`.
+
+</details>
 
 The shared [template](Resources/Translation.tex) uses xeCJK, Fandol, Latin Modern, TeX Gyre, fancyhdr and needspace. Check the fonts for your target language. If compilation fails, check the TeX installation and use the saved text to rebuild. Equations, captions, figure crops and reading order can be wrong. Labels inside a copied figure retain the source language. Verify numbers, formulas and quotations against the original.
 
@@ -118,7 +127,7 @@ open build/RPDF.app
 
 The script builds for the host architecture and applies an ad hoc signature. Pass a fresh output path ending in `.app` as the first argument to override the destination.
 
-Run `./test-translation.sh` with Node.js and XeLaTeX installed to check page caching, pause and resume, compilation and both reading modes with local fixtures. Run `./test.sh` in a graphical macOS session to test the library, reader, annotations and language switching. Run `./test-ai.sh` with Node.js installed to test the local loopback fixture, translation, math rendering and temporary Keychain credentials. The checks use a separate library. Keep the test window in front during the interaction tests. Release builds exclude test entry points.
+Use `RPDF_TEST_CLEAN_TEX=1 ./test-translation.sh` with Node.js and internet access to test setup in an isolated library, including cancellation and checksum failure. Run `./test-translation.sh` with Node.js and XeLaTeX installed to check page caching, pause and resume, compilation and both reading modes with local fixtures. Run `./test.sh` in a graphical macOS session to test the library, reader, annotations and language switching. Run `./test-ai.sh` with Node.js installed to test the local loopback fixture, translation, math rendering and temporary Keychain credentials. The checks use a separate library. Keep the test window in front during the interaction tests. Release builds exclude test entry points.
 
 ## License
 

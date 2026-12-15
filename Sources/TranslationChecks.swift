@@ -11,8 +11,8 @@ import SwiftUI
         if !yes {failures += 1}
     }
     func sleep(_ ms:UInt64 = 200) async {try? await Task.sleep(nanoseconds:ms*1_000_000)}
-    func wait(_ condition:()->Bool) async {
-        for _ in 0..<500 {
+    func wait(_ tries:Int = 500, _ condition:()->Bool) async {
+        for _ in 0..<tries {
             if condition() {return}
             await sleep(100)
         }
@@ -51,6 +51,29 @@ import SwiftUI
         await sleep(480)
         check(a.window.attachedSheet != nil,"translation sheet opens")
         snapView(a.window.attachedSheet?.contentView,"sheet")
+        await wait{!job.setup.checking}
+        if ProcessInfo.processInfo.environment["RPDF_TEST_CLEAN_TEX"] == "1" && !cachedOnly {
+            check(!job.setup.ready && !job.setup.installing && TranslationExport.compiler == nil,"first use needs consent")
+            job.setup.deferred = true
+            check(!job.setup.working,"defer installation")
+            let damaged = tmp.appendingPathComponent("corrupt.tar.xz")
+            try Data("incorrect".utf8).write(to:damaged)
+            if let part = TypesetterInstaller.manifest?.parts.first {
+                check((try? TypesetterInstaller.verify(damaged,part)) == nil,"reject damaged archive")
+            }
+            job.setup.install()
+            job.setup.cancel()
+            await wait{!job.setup.working}
+            check(TypesetterInstaller.installed == nil && job.setup.failure.isEmpty,"cancel leaves no partial installation")
+            job.setup.install()
+            await sleep(650)
+            snapView(a.window.attachedSheet?.contentView,"install")
+            await wait(7200){!job.setup.working}
+            check(job.completed == 0 && !job.busy && TypesetterInstaller.installed != nil,"installation separate from API use")
+            print("install",job.setup.failure)
+        }
+        check(job.setup.ready && !job.setup.working,"XeLaTeX ready")
+        guard job.setup.ready else {return}
         if !cachedOnly {
             check(ReadingTeX.math(#"\input{file}"#) == nil && ReadingTeX.math("a^^41") == nil,"untrusted commands rejected")
             check(ReadingTeX.math(#"\frac{a}{b}"#) != nil,"fraction accepted")

@@ -18,53 +18,74 @@ struct TranslationEdition: Codable {
 
 enum TranslationExport {
     static var compiler: URL? {
-        ["/Library/TeX/texbin/xelatex","/opt/homebrew/bin/xelatex","/usr/local/bin/xelatex"]
+        if let managed = TypesetterInstaller.installed { return managed }
+        #if CHECK
+        if ProcessInfo.processInfo.environment["RPDF_TEST_CLEAN_TEX"] == "1" { return nil }
+        #endif
+        return ["/Library/TeX/texbin/xelatex","/opt/homebrew/bin/xelatex","/usr/local/bin/xelatex"]
             .map{URL(fileURLWithPath:$0)}.first{FileManager.default.isExecutableFile(atPath:$0.path)}
     }
     static func compile(_ path:URL) throws -> String {
-        guard let executable = compiler else { throw AIError(tr("未找到 XeLaTeX。可先保存译文，安装 MacTeX 后再排版。","XeLaTeX not found. Install MacTeX to typeset the saved translation.")) }
-        let proc = Process()
+        guard let executable = compiler else { throw AIError(tr("译文已保留。安装排版组件后点「仅重新排版」即可。","Text saved. Install the typesetter, then select Rebuild locally.")) }
+        return try compile(path,using:executable,managedRoot:executable == TypesetterInstaller.installed ? executable.deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent() : nil)
+    }
+    static func compile(_ path:URL, using executable:URL, managedRoot:URL?) throws -> String {
         let profile = #"""
         (version 1)
         (allow default)
         (deny network*)
         (deny file-write*)
         (deny file-read-data (subpath "/Users") (subpath "/Volumes"))
-        (allow file-read* file-write* (subpath (param "JOB")))
+        (allow file-read-data (subpath (param "TEXROOT")))
+        (allow file-read-data file-read* file-write* (subpath (param "JOB")))
         (allow file-write* (literal "/dev/null"))
         """#
         // Foundation shortens /private/var to /var; sandbox profiles require the physical path.
         guard let physical = realpath(path.path,nil) else { throw AIError("Invalid output directory") }
         defer { free(physical) }
         let root = String(cString:physical)
-        proc.executableURL = URL(fileURLWithPath:"/usr/bin/sandbox-exec")
-        proc.arguments = ["-D","JOB="+root,"-p",profile,executable.path,
-                          "-no-shell-escape","-interaction=nonstopmode","-file-line-error","-halt-on-error","Translation.tex"]
-        proc.currentDirectoryURL = path
-        proc.environment = ["PWD":root,"HOME":root, "TMPDIR":root, "PATH":executable.deletingLastPathComponent().path + ":/usr/bin:/bin",
-                            "openin_any":"p","openout_any":"p","LANG":"en_US.UTF-8",
-                            "TEXMFVAR":root+"/var","TEXMFCONFIG":root+"/config","TEXMFHOME":root+"/texmf"]
+        let bin=executable.deletingLastPathComponent()
+        let texRoot=managedRoot ?? path
+        guard let runtimePath=realpath(texRoot.path,nil) else {throw AIError("Invalid TeX directory")}
+        defer{free(runtimePath)}
+        let runtime=String(cString:runtimePath)
+        let env=["PWD":root,"HOME":root,"TMPDIR":root,"PATH":bin.path+":/usr/bin:/bin",
+                 "openin_any":"p","openout_any":"p","LANG":"en_US.UTF-8",
+                 "TEXMFVAR":root+"/var","TEXMFCONFIG":root+"/config","TEXMFHOME":managedRoot == nil ? root+"/texmf" : runtime+"/addons"]
+        var commands=[(executable,["-no-shell-escape","-interaction=nonstopmode","-file-line-error","-halt-on-error"])]
+        if managedRoot != nil {
+            // Keep paths with spaces out of XeTeX's command-string driver interface.
+            commands[0].1.append("-no-pdf")
+            commands.append((bin.appendingPathComponent("xdvipdfmx"),["-q","-E","-o","Translation.pdf","Translation.xdv"]))
+        }
+        commands[0].1.append("Translation.tex")
         let log = path.appendingPathComponent("compiler.txt")
         try Data().write(to:log)
         let sink = try FileHandle(forWritingTo:log)
         defer {try? sink.close()}
-        proc.standardInput = FileHandle.nullDevice
-        proc.standardOutput = sink; proc.standardError = sink
-        try proc.run()
-        let deadline = Date().addingTimeInterval(180)
-        while proc.isRunning {
-            if Task.isCancelled || Date() > deadline {
-                proc.terminate()
-                try Task.checkCancellation()
-                throw AIError(tr("编译超时，已保留译文。","Typesetting timed out. Translation saved."))
+        for (tool,arguments) in commands {
+            let proc=Process()
+            proc.executableURL=URL(fileURLWithPath:"/usr/bin/sandbox-exec")
+            proc.arguments=["-D","JOB="+root,"-D","TEXROOT="+runtime,"-p",profile,tool.path]+arguments
+            proc.currentDirectoryURL=path
+            proc.environment=env
+            proc.standardInput = FileHandle.nullDevice
+            proc.standardOutput = sink; proc.standardError = sink
+            try proc.run()
+            let deadline = Date().addingTimeInterval(180)
+            while proc.isRunning {
+                if Task.isCancelled || Date() > deadline {
+                    proc.terminate()
+                    try Task.checkCancellation()
+                    throw AIError(tr("编译超时，已保留译文。","Typesetting timed out. Translation saved."))
+                }
+                Thread.sleep(forTimeInterval:0.12)
             }
-            Thread.sleep(forTimeInterval:0.12)
+            guard proc.terminationStatus == 0 else {
+                throw AIError(tr("XeLaTeX 编译失败。请检查字体或重新安装排版组件。","XeLaTeX failed. Check fonts or reinstall the typesetter."))
+            }
         }
-        let output = String(decoding:try Data(contentsOf:log),as:UTF8.self)
-        guard proc.terminationStatus == 0 else {
-            throw AIError(tr("XeLaTeX 编译失败。已保留译文与编译日志，请检查字体及宏包。","XeLaTeX failed. Check fonts and packages in the saved compiler log."))
-        }
-        return output
+        return String(decoding:try Data(contentsOf:log),as:UTF8.self)
     }
 
     static func export(source:URL, pages:[TranslatedPage], language:String, into folder:URL) throws -> TranslationEdition {

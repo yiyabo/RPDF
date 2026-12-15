@@ -1,6 +1,6 @@
 # RPDF
 
-[English](README.md) · [下载 RPDF 2.6](https://github.com/yiyabo/RPDF/releases/tag/v2.6.0) · [全文翻译](#全文翻译) · [界面预览](#界面预览) · [接入模型](#接入模型) · [编译与验证](#编译与验证)
+[English](README.md) · [下载 RPDF 2.6.1](https://github.com/yiyabo/RPDF/releases/tag/v2.6.1) · [全文翻译](#全文翻译) · [界面预览](#界面预览) · [接入模型](#接入模型) · [编译与验证](#编译与验证)
 
 一款适用于 macOS、Windows 和 Linux 的 PDF 阅读器。把论文放进分组，划下重点，点批注回到原文。平时可以离线阅读，接上自己的模型后，可以翻译选文，也可以把整篇论文排成中英文对照版。
 
@@ -10,13 +10,13 @@
 
 | 系统 | 安装包 | 压缩包 |
 | --- | --- | --- |
-| macOS 14 及以上 · Apple Silicon | [DMG](https://github.com/yiyabo/RPDF/releases/download/v2.6.0/RPDF-2.6.0-macOS-arm64.dmg) | [ZIP](https://github.com/yiyabo/RPDF/releases/download/v2.6.0/RPDF-2.6.0-macOS-arm64.zip) |
-| Windows · x64 | [EXE 安装版](https://github.com/yiyabo/RPDF/releases/download/v2.6.0/RPDF-2.6.0-Windows-x64-Setup.exe) | [ZIP 免安装版](https://github.com/yiyabo/RPDF/releases/download/v2.6.0/RPDF-2.6.0-Windows-x64-Portable.zip) |
-| Ubuntu 24.04 · amd64 | [DEB](https://github.com/yiyabo/RPDF/releases/download/v2.6.0/RPDF-2.6.0-Linux-amd64.deb) | [tar.gz](https://github.com/yiyabo/RPDF/releases/download/v2.6.0/RPDF-2.6.0-Linux-x64.tar.gz) |
+| macOS 14 及以上 · Apple Silicon | [DMG](https://github.com/yiyabo/RPDF/releases/download/v2.6.1/RPDF-2.6.1-macOS-arm64.dmg) | [ZIP](https://github.com/yiyabo/RPDF/releases/download/v2.6.1/RPDF-2.6.1-macOS-arm64.zip) |
+| Windows · x64 | [EXE 安装版](https://github.com/yiyabo/RPDF/releases/download/v2.6.1/RPDF-2.6.1-Windows-x64-Setup.exe) | [ZIP 免安装版](https://github.com/yiyabo/RPDF/releases/download/v2.6.1/RPDF-2.6.1-Windows-x64-Portable.zip) |
+| Ubuntu 24.04 · amd64 | [DEB](https://github.com/yiyabo/RPDF/releases/download/v2.6.1/RPDF-2.6.1-Linux-amd64.deb) | [tar.gz](https://github.com/yiyabo/RPDF/releases/download/v2.6.1/RPDF-2.6.1-Linux-x64.tar.gz) |
 
-[SHA-256 校验值](https://github.com/yiyabo/RPDF/releases/download/v2.6.0/SHA256SUMS.txt) · [Windows 和 Linux 安装、快捷键与备份说明](docs/desktop.md#简体中文)
+[SHA-256 校验值](https://github.com/yiyabo/RPDF/releases/download/v2.6.1/SHA256SUMS.txt) · [Windows 和 Linux 安装、快捷键与备份说明](docs/desktop.md#简体中文)
 
-Windows 版暂未签名，需要较新的 [WebView2 运行时](https://developer.microsoft.com/en-us/microsoft-edge/webview2/)。Ubuntu 用户在下载目录执行 `sudo apt install ./RPDF-2.6.0-Linux-amd64.deb` 即可。压缩包也需要相同的系统库。各平台的文库相互独立。
+Windows 版暂未签名，需要较新的 [WebView2 运行时](https://developer.microsoft.com/en-us/microsoft-edge/webview2/)。Ubuntu 用户在下载目录执行 `sudo apt install ./RPDF-2.6.1-Linux-amd64.deb` 即可。压缩包也需要相同的系统库。各平台的文库相互独立。
 
 ## 全文翻译
 
@@ -31,11 +31,20 @@ Windows 版暂未签名，需要较新的 [WebView2 运行时](https://developer
 
 ### 安装排版组件
 
-阅读、标注、问答和划词翻译都可以直接用。**生成全文译本和双语 PDF 需要本机安装 XeLaTeX。** 未安装时可以先保存文字。全部页面翻译完成后，点「仅重新排版」即可使用本地缓存，不会再次调用模型。
+打开「翻译 → 全文翻译」，RPDF 会先用一页中文和公式检查本机的 XeLaTeX。能正常排版就可以直接翻译。缺少组件或试排失败时，点术语表下方的 **「一键安装」**，等到显示「XeLaTeX 已就绪」再点「开始翻译」。
 
-- **Mac**　安装 [MacTeX](https://tug.org/mactex/)。应用会优先查找 `/Library/TeX/texbin`。
+Mac 约下载 **97 MB**，Windows 约 **103 MB**，Linux 约 **84 MB**。RPDF 会下载 [TinyTeX](https://github.com/rstudio/tinytex-releases/releases/tag/v2026.12.04) 和[清单](Resources/Typesetter.json)中的字体、宏包，逐个核对 SHA-256 后解压并试排。组件仅供当前用户的 RPDF 使用，无需管理员权限，不修改系统 PATH。安装时不会发送文档内容或 API 密钥。中途可以取消，下载失败可以重试。
+
+选「稍后」可以先翻译并保存文字。等所有页面翻译完成，装好组件后点「仅重新排版」，就能用本地缓存生成译文和双语 PDF，无需再次调用模型。阅读、标注、问答和划词翻译都不依赖 XeLaTeX。
+
+<details>
+<summary>手动安装和补充字体</summary>
+
+- **Mac**　可使用 [MacTeX](https://tug.org/mactex/) 提供的 `/Library/TeX/texbin/xelatex`。
 - **Windows**　安装 [TeX Live](https://tug.org/texlive/windows.html)，包含 XeLaTeX 和中文支持。将其 bin 目录加入 PATH 后重启 RPDF。
 - **Ubuntu 24.04**　执行 `sudo apt install texlive-xetex texlive-lang-chinese texlive-latex-extra texlive-fonts-recommended tex-gyre fonts-texgyre lmodern`。如需繁体中文、日文或韩文，建议另装 `fonts-noto-cjk fonts-noto-cjk-extra`。
+
+</details>
 
 三端使用同一份[排版模板](Resources/Translation.tex)，依赖 xeCJK、Fandol、Latin Modern、TeX Gyre、fancyhdr 和 needspace。若排版失败，请核对宏包和目标语言的字体，安装后用缓存重排。原图内的标签保留原语言。复杂版面的分栏、裁图和公式可能识别有误，引用数字、公式和原话时请与原文核对。
 
@@ -121,7 +130,7 @@ open build/RPDF.app
 
 脚本会按本机处理器架构编译并做本地签名。可以将独立目标 .app 路径作为 build.sh 的第一个参数。图标由 Tools/Icon.swift 生成。Tools/Samples.py 仅在重新制作示例时使用，需要 ReportLab 及脚本中列出的字体。
 
-安装 Node.js 和 XeLaTeX 后，可用 `./test-translation.sh` 测试全文翻译、暂停续翻、缓存读取、排版与双语预览。在图形桌面运行 `./test.sh` 检查文库、选文、标注、导出、双语切换及重启。运行 `./test-ai.sh` 需要 Node.js，会启动仅监听本机回环地址的临时测试服务，校验问答、翻译、公式渲染、钥匙串读写和异常处理。测试使用独立临时文库及随机测试密钥，结束时移除测试密钥。测试消息由 Tools/Mock.mjs 提供，所有线上供应商只做请求构造检查。运行中请保持测试窗口位于前台。日志位于 build 下对应的 QA 或 AI 目录内，正式版不含测试入口。
+安装 Node.js 并联网后，运行 `RPDF_TEST_CLEAN_TEX=1 ./test-translation.sh` 可在隔离目录测试首次安装、取消和损坏文件拦截。已有 XeLaTeX 时，可用 `./test-translation.sh` 测试全文翻译、暂停续翻、缓存读取、排版与双语预览。在图形桌面运行 `./test.sh` 检查文库、选文、标注、导出、双语切换及重启。运行 `./test-ai.sh` 需要 Node.js，会启动仅监听本机回环地址的临时测试服务，校验问答、翻译、公式渲染、钥匙串读写和异常处理。测试使用独立临时文库及随机测试密钥，结束时移除测试密钥。测试消息由 Tools/Mock.mjs 提供，所有线上供应商只做请求构造检查。运行中请保持测试窗口位于前台。日志位于 build 下对应的 QA 或 AI 目录内，正式版不含测试入口。
 
 ## 许可证
 
