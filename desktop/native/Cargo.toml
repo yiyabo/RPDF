@@ -1,0 +1,32 @@
+[package]
+name = "rpdf"
+version = "2.6.0-preview.1"
+description = "A PDF reader for papers and notes"
+license = "MIT"
+edition = "2021"
+default-run = "rpdf"
+
+[features]
+default = ["custom-protocol"]
+custom-protocol = ["tauri/custom-protocol"]
+smoke = []
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "stream", "system-proxy"] }
+tokio = { version = "1", features = ["sync", "macros", "time"] }
+sha2 = "0.10"
+rfd = { version = "0.15.4", default-features = false, features = ["gtk3"] }
+keyring = { version = "3.6.3", features = ["windows-native","sync-secret-service","crypto-rust","apple-native"] }
+tauri-plugin-single-instance = "2"
+tempfile = "3"
+
+[profile.release]
+strip = true
+opt-level = 2
+codegen-units = 16

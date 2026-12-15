@@ -1,0 +1,46 @@
+name: Desktop preview
+on:
+  push:
+    branches: [feature/windows-linux, main]
+    paths:
+      - 'desktop/**'
+      - 'Resources/**'
+      - '.github/workflows/desktop.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2025, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 35
+    defaults:
+      run:
+        working-directory: desktop
+    env:
+      CARGO_TERM_COLOR: never
+      CARGO_INCREMENTAL: "0"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Linux WebKit and virtual display
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libdbus-1-dev libssl-dev libgtk-3-dev xvfb xauth dbus-x11 fonts-noto-cjk
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            desktop/native/target/release
+          key: rpdf-${{ runner.os }}-rust-v1-${{ hashFiles('desktop/native/Cargo.lock') }}
+      - name: Native library and model tests
+        run: cargo test --manifest-path native/Cargo.toml --release --locked
