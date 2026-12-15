@@ -2,13 +2,19 @@
 
 [English](README.md) · 简体中文
 
-一款为 macOS 设计的原生 PDF 阅读器。把论文放进分组，划下重点，在原文旁边看译文，读完后按页码回看批注。
+一款适用于 macOS、Windows 和 Linux 的 PDF 阅读器。把论文放进分组，划下重点，在原文旁边看译文，读完后按页码回看批注。
 
-[下载最新版](https://github.com/yiyabo/RPDF/releases/latest) · [界面预览](#界面预览) · [模型设置](#接入模型) · [从源码编译](#编译与验证)
+[下载 Mac 稳定版](https://github.com/yiyabo/RPDF/releases/latest) · [下载 Windows 和 Linux 预览版](https://github.com/yiyabo/RPDF/releases/tag/v2.6.0-preview.1) · [界面预览](#界面预览) · [模型设置](#接入模型) · [从源码编译](#编译与验证)
 
 [![RPDF 阅读界面，左侧浏览页面，中间高亮原文，右侧查看摘录与批注](docs/images/reader.png)](docs/images/reader.png)
 
-## 下载与安装
+## Windows 和 Linux 预览版
+
+[下载 RPDF 2.6 预览版](https://github.com/yiyabo/RPDF/releases/tag/v2.6.0-preview.1)。目前提供 x64 版本，Windows 可选 **Setup.exe** 安装包或 **Portable.zip** 免安装包。两者都未签名，需要较新的 WebView2 运行时。Ubuntu 24.04 推荐使用 **.deb**，Linux 压缩包也需要相同的系统库。
+
+按 **Ctrl+O** 打开 PDF，阅读和标注可离线使用。各平台的文库相互独立。详见[快捷键、备份、编译方式与已知限制](docs/desktop.md#简体中文)。
+
+## 在 Mac 上安装
 
 1. 打开 [Releases](https://github.com/yiyabo/RPDF/releases/latest)，下载 DMG 安装包。预编译版本适用于运行 macOS 14 或更高版本的 Apple Silicon Mac。
 2. 双击 DMG，将 **RPDF** 拖到右侧的 **Applications** 文件夹，然后弹出磁盘映像。也可使用 ZIP。
@@ -20,7 +26,7 @@
 
 ## 界面预览
 
-点击图片可查看高清原图。翻译和问答截图使用本地模拟回复。
+下方截图和使用说明对应原生 Mac 版，点击图片可查看高清原图。翻译和问答截图使用本地模拟回复。
 
 | 文库与分组 | 专注阅读 |
 | --- | --- |

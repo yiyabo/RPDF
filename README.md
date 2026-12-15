@@ -1,12 +1,18 @@
 # RPDF
 
-[简体中文](README.zh-CN.md) · [Download for Mac](https://github.com/yiyabo/RPDF/releases/latest) · [Screenshots](#screenshots) · [Build from source](#build-from-source)
+[简体中文](README.zh-CN.md) · [Download for Mac](https://github.com/yiyabo/RPDF/releases/latest) · [Windows & Linux preview](https://github.com/yiyabo/RPDF/releases/tag/v2.6.0-preview.1) · [Screenshots](#screenshots) · [Build from source](#build-from-source)
 
-A native PDF reader for macOS, built with Swift, AppKit, SwiftUI and PDFKit. Organize papers into groups, highlight a passage across pages, and jump back to the original text from your notes.
+A PDF reader for macOS, Windows and Linux. Organize papers into groups, highlight a passage across pages, and jump back to the original text from your notes.
 
 [![Read, highlight and review notes in RPDF](docs/images/reader-en.png)](docs/images/reader-en.png)
 
-## Install
+## Windows and Linux preview
+
+[Download RPDF 2.6 Preview 1](https://github.com/yiyabo/RPDF/releases/tag/v2.6.0-preview.1) for x64 systems. On Windows, choose the unsigned **Setup.exe** or **Portable.zip** and use a current WebView2 runtime. On Ubuntu 24.04, install the **.deb**. The Linux archive uses the same system libraries.
+
+Press **Ctrl+O** to open a PDF. Reading and annotations work offline. [See shortcuts, data locations, build steps and limitations](docs/desktop.md). Libraries do not sync between systems.
+
+## Install on macOS
 
 1. Download the **DMG** from [Releases](https://github.com/yiyabo/RPDF/releases/latest). The prebuilt app requires an Apple Silicon Mac running macOS 14 or later.
 2. Open the disk image, drag **RPDF** into **Applications**, then eject the image. A ZIP is also available.
@@ -18,7 +24,7 @@ The downloadable app is ad hoc signed and has not been notarized by Apple. If ma
 
 ## Screenshots
 
-Click an image for the full-size view. The translation and chat examples use a local demo service.
+The screenshots and instructions below cover the native macOS app. Click an image for the full-size view. The translation and chat examples use a local demo service.
 
 | Library | Focus mode |
 | --- | --- |
