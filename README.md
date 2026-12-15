@@ -1,10 +1,10 @@
 # RPDF
 
-[简体中文](README.zh-CN.md) · [Download for Mac](https://github.com/yiyabo/RPDF/releases/latest) · [Build from source](#build-from-source)
+[简体中文](README.zh-CN.md) · [Download for Mac](https://github.com/yiyabo/RPDF/releases/latest) · [Screenshots](#screenshots) · [Build from source](#build-from-source)
 
 A native PDF reader for macOS, built with Swift, AppKit, SwiftUI and PDFKit. Organize papers into groups, highlight a passage across pages, and jump back to the original text from your notes.
 
-![RPDF with page thumbnails, a document and the reading assistant](docs/images/reader-en.png)
+[![Read, highlight and review notes in RPDF](docs/images/reader-en.png)](docs/images/reader-en.png)
 
 ## Install
 
@@ -16,13 +16,21 @@ The downloadable app is ad hoc signed and has not been notarized by Apple. If ma
 
 **Upgrading from 纸间 (ZhiJian)** — Quit the old app before installing RPDF. Both versions use the same library, settings and Keychain service. Run only one copy at a time. You can remove the old app bundle after verifying your library. Keep the data folder described below.
 
+## Screenshots
+
+Click an image for the full-size view. The translation and chat examples use a local demo service.
+
+| Library | Focus mode |
+| --- | --- |
+| [![RPDF library with starred documents, groups and a shortcut to resume reading](docs/images/library-en.png)](docs/images/library-en.png) | [![A page of field notes with both sidebars hidden](docs/images/focus-en.png)](docs/images/focus-en.png) |
+| **Translate a selection** | **Ask about the document** |
+| [![An English translation floating beside a selected Chinese passage](docs/images/translation-en.png)](docs/images/translation-en.png) | [![A diagram of the shoreline next to an answer with a formula, a table and a page reference](docs/images/equation-en.png)](docs/images/equation-en.png) |
+
 ## Language
 
 In the library sidebar, choose **Language** or **语言**. From the reader, choose **RPDF → Language** in the menu bar. Choose **System**, **简体中文** or **English**. System uses Simplified Chinese for Chinese systems and English otherwise. You can switch while reading and the setting persists across launches.
 
 Changing the interface language leaves the original documents, saved titles, groups, notes and translation target untouched. AI answers default to the selected interface language. To choose a translation target, open **Translate** in the right sidebar.
-
-![The RPDF library in English](docs/images/library-en.png)
 
 ## Reading and annotating
 
@@ -39,8 +47,8 @@ Changing the interface language leaves the original documents, saved titles, gro
 | Configure AI / export an annotated copy | ⌘, / ⇧⌘E |
 
 - Drag a document onto a group or right-click it to choose several groups. Removing a group keeps its documents.
-- Select text and choose a color. Right-click any line to remove the entire highlight, including its continuation on another page. Separate highlights stay independent even when their colors match.
-- Add a note with no text selected to annotate the current page. Click an excerpt in **Notes** to jump to the source.
+- [Select text and choose a color](docs/images/highlight-en.png). Right-click any line to remove the entire highlight, including its continuation on another page. Separate highlights stay independent even when their colors match.
+- [Add a note](docs/images/note-en.png) with no text selected to annotate the current page. Click an excerpt in **Notes** to jump to the source.
 - The demo documents can be removed from the library’s **…** menu. Removing them also removes their annotations.
 
 ## Optional AI features
@@ -53,15 +61,7 @@ Custom servers must support OpenAI-compatible Chat Completions. Provide an HTTPS
 - **Translate** sends your selection and translation instructions. Auto-translate is off by default. When enabled, the translation floats next to your selection and follows it as you scroll. Press Esc to dismiss. There is a 16,000-character limit per selection.
 - **Local rendering** supports Markdown, tables, code and LaTeX formulas. Image-only scans require OCR elsewhere. Graphs and formulas embedded as images cannot be reliably extracted. Use the current page or selected text for encrypted PDFs after unlocking.
 
-Online requests may incur charges. Only send text you are authorized to share with the configured provider. The examples below use local mock responses.
-
-<details>
-<summary>Translation and equation previews</summary>
-
-![Floating translation in a two-column PDF](docs/images/translation.png)
-![An equation, table and clickable page citations](docs/images/equation.png)
-
-</details>
+Online requests may incur charges. Only send text you are authorized to share with the configured provider.
 
 ## Local data
 
