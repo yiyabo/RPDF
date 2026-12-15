@@ -1,18 +1,45 @@
 # RPDF
 
-[English](README.md) · 简体中文
+[English](README.md) · [下载 RPDF 2.6](https://github.com/yiyabo/RPDF/releases/tag/v2.6.0) · [全文翻译](#全文翻译) · [界面预览](#界面预览) · [接入模型](#接入模型) · [编译与验证](#编译与验证)
 
-一款适用于 macOS、Windows 和 Linux 的 PDF 阅读器。把论文放进分组，划下重点，在原文旁边看译文，读完后按页码回看批注。
-
-[下载 Mac 稳定版](https://github.com/yiyabo/RPDF/releases/latest) · [下载 Windows 和 Linux 预览版](https://github.com/yiyabo/RPDF/releases/tag/v2.6.0-preview.1) · [界面预览](#界面预览) · [模型设置](#接入模型) · [从源码编译](#编译与验证)
+一款适用于 macOS、Windows 和 Linux 的 PDF 阅读器。把论文放进分组，划下重点，点批注回到原文。平时可以离线阅读，接上自己的模型后，可以翻译选文，也可以把整篇论文排成中英文对照版。
 
 [![RPDF 阅读界面，左侧浏览页面，中间高亮原文，右侧查看摘录与批注](docs/images/reader.png)](docs/images/reader.png)
 
-## Windows 和 Linux 预览版
+## 下载
 
-[下载 RPDF 2.6 预览版](https://github.com/yiyabo/RPDF/releases/tag/v2.6.0-preview.1)。目前提供 x64 版本，Windows 可选 **Setup.exe** 安装包或 **Portable.zip** 免安装包。两者都未签名，需要较新的 WebView2 运行时。Ubuntu 24.04 推荐使用 **.deb**，Linux 压缩包也需要相同的系统库。
+| 系统 | 安装包 | 压缩包 |
+| --- | --- | --- |
+| macOS 14 及以上 · Apple Silicon | [DMG](https://github.com/yiyabo/RPDF/releases/download/v2.6.0/RPDF-2.6.0-macOS-arm64.dmg) | [ZIP](https://github.com/yiyabo/RPDF/releases/download/v2.6.0/RPDF-2.6.0-macOS-arm64.zip) |
+| Windows · x64 | [EXE 安装版](https://github.com/yiyabo/RPDF/releases/download/v2.6.0/RPDF-2.6.0-Windows-x64-Setup.exe) | [ZIP 免安装版](https://github.com/yiyabo/RPDF/releases/download/v2.6.0/RPDF-2.6.0-Windows-x64-Portable.zip) |
+| Ubuntu 24.04 · amd64 | [DEB](https://github.com/yiyabo/RPDF/releases/download/v2.6.0/RPDF-2.6.0-Linux-amd64.deb) | [tar.gz](https://github.com/yiyabo/RPDF/releases/download/v2.6.0/RPDF-2.6.0-Linux-x64.tar.gz) |
 
-按 **Ctrl+O** 打开 PDF，阅读和标注可离线使用。各平台的文库相互独立。详见[快捷键、备份、编译方式与已知限制](docs/desktop.md#简体中文)。
+[SHA-256 校验值](https://github.com/yiyabo/RPDF/releases/download/v2.6.0/SHA256SUMS.txt) · [Windows 和 Linux 安装、快捷键与备份说明](docs/desktop.md#简体中文)
+
+Windows 版暂未签名，需要较新的 [WebView2 运行时](https://developer.microsoft.com/en-us/microsoft-edge/webview2/)。Ubuntu 用户在下载目录执行 `sudo apt install ./RPDF-2.6.0-Linux-amd64.deb` 即可。压缩包也需要相同的系统库。各平台的文库相互独立。
+
+## 全文翻译
+
+1. 在「AI 模型设置」里接入自己的模型。打开未加密的 PDF，点右侧「翻译 → 全文翻译」。Mac 按 **⇧⌘D**，Windows 和 Linux 按 **Ctrl+Shift+D**。
+2. 选择目标语言，按需填写术语表。双栏论文、有插图的文档或扫描件建议选择「视觉排版」，需要模型支持图片输入。「纯文字」只读取文字层，不处理插图。
+3. 点击「开始翻译」。RPDF 会优先处理正在读的页面，逐页保存结果。中途可以暂停，保持文档、接口、模型、模式、语言和术语表不变即可续翻。
+4. 选择「看译文」或「双语对照」，再点「导出 PDF」。当一页原文译成多页时，左侧会重复显示对应原页。点「LaTeX」可取得可编辑的源码和配图，请将 `figures` 文件夹和 `Translation.tex` 放在一起。
+
+[![RPDF 双语对照窗口，左侧英文原页，右侧中文译本，保留原图与公式](docs/images/translate-pdf.png)](docs/images/translate-pdf.png)
+
+*上图为 Mac 版实际阅读窗口，使用预先整理的双语样文和模拟数据。*
+
+### 安装排版组件
+
+阅读、标注、问答和划词翻译都可以直接用。**生成全文译本和双语 PDF 需要本机安装 XeLaTeX。** 未安装时可以先保存文字。全部页面翻译完成后，点「仅重新排版」即可使用本地缓存，不会再次调用模型。
+
+- **Mac**　安装 [MacTeX](https://tug.org/mactex/)。应用会优先查找 `/Library/TeX/texbin`。
+- **Windows**　安装 [TeX Live](https://tug.org/texlive/windows.html)，包含 XeLaTeX 和中文支持。将其 bin 目录加入 PATH 后重启 RPDF。
+- **Ubuntu 24.04**　执行 `sudo apt install texlive-xetex texlive-lang-chinese texlive-latex-extra texlive-fonts-recommended tex-gyre fonts-texgyre lmodern`。如需繁体中文、日文或韩文，建议另装 `fonts-noto-cjk fonts-noto-cjk-extra`。
+
+三端使用同一份[排版模板](Resources/Translation.tex)，依赖 xeCJK、Fandol、Latin Modern、TeX Gyre、fancyhdr 和 needspace。若排版失败，请核对宏包和目标语言的字体，安装后用缓存重排。原图内的标签保留原语言。复杂版面的分栏、裁图和公式可能识别有误，引用数字、公式和原话时请与原文核对。
+
+**隐私和费用**　全文翻译需单独启动。术语表和各页内容会发送至所选接口，视觉模式还包含页面图像。漏译段落可能单独补译，按供应商规则计费。译文和配图缓存在本机，没有额外加密。敏感文档请使用获准的模型服务。
 
 ## 在 Mac 上安装
 
@@ -72,14 +99,14 @@
 - 在右栏“翻译”选择目标语言，可打开“选中后自动翻译”。开关默认关闭。手动翻译仍可用选文工具条“译”或 ⇧⌘T。
 - 自动模式下，选中文字并稍作停留，译文会浮在选文下方。浮窗可以盖住其他文字，选中段落保持原位。下方空间不足时改放到上方或旁边，长译文可在框内滚动。选文占满阅读区时改用右侧翻译栏。
 - 在正文中滚动时，工具条与译框跟随选区。选文滚出阅读区时，浮窗停靠在可见区域的边缘，滚回后重新跟随原文。滚动不会重复请求翻译。点复制可以复制译文，点侧栏图标可在右侧展开同一条结果。按 Esc、点击关闭或取消选区即可收起。连续高亮模式下暂停自动翻译。
-- 自动翻译会把选文发送给当前供应商。每次翻译只包含选中的文字和翻译要求，不附加文档的其他段落或聊天记录。单次选文最多 16,000 个字符。右侧翻译栏可展开原文对照。
+- 自动划词翻译会把选文发送给当前供应商。每次划词翻译只包含选中的文字和翻译要求，不附加文档的其他段落或聊天记录。单次选文最多 16,000 个字符。右侧翻译栏可展开原文对照。
 - 普通阅读、高亮和批注均不发送文档给模型。在线问答与翻译按供应商规则计费，涉密文档请使用获准的接口或本机服务。
-- 文档解析基于 PDF 文字层，扫描件仍可做页面批注。没有内置 OCR 或图表识别。PDF 原文中以图片或特殊字形存储的公式可能无法准确提取。整篇分析需要未加密 PDF，加密文档解锁后可试用当前页或选文范围。
+- 文档问答和划词翻译依赖 PDF 文字层。扫描件可以做页面批注，或通过全文翻译的视觉模式交由模型识别。PDF 原文中以图片或特殊字形存储的公式可能无法准确提取。整篇分析需要未加密 PDF，加密文档解锁后可试用当前页或选文范围。
 - 模型回复中的 Markdown、表格、代码和 LaTeX 行内及独立公式由本机的 Markdown-it 与 KaTeX 渲染。超宽公式可横向滚动。语法不受支持的公式显示源码。依赖许可在 Resources/Typeset 下。
 
 ## 文库与备份
 
-文库在 `~/Library/Application Support/ZhiJianReader/`。Documents 保存导入副本，Library.json 保存分组、阅读位置、摘录和批注。AI.json 仅保存模型设置与翻译偏好。应用不会为这些文件额外加密，也不保存 PDF 密码。导入后对原件做的修改不会自动同步。退出应用后备份整个目录即可保留文库。
+文库在 `~/Library/Application Support/ZhiJianReader/`。Documents 保存导入副本，Library.json 保存分组、阅读位置、摘录和批注。AI.json 仅保存模型设置与翻译偏好。`Translations/` 保存逐页译文、术语表、插图和重排后的译本。应用不会为这些文件额外加密，也不保存 PDF 密码。导入后对原件做的修改不会自动同步。退出应用后备份整个目录即可保留文库。
 
 ## 编译与验证
 
@@ -94,7 +121,7 @@ open build/RPDF.app
 
 脚本会按本机处理器架构编译并做本地签名。可以将独立目标 .app 路径作为 build.sh 的第一个参数。图标由 Tools/Icon.swift 生成。Tools/Samples.py 仅在重新制作示例时使用，需要 ReportLab 及脚本中列出的字体。
 
-在图形桌面运行 `./test.sh` 检查文库、选文、标注、导出、双语切换及重启。运行 `./test-ai.sh` 需要 Node.js，会启动仅监听本机回环地址的临时测试服务，校验问答、翻译、公式渲染、钥匙串读写和异常处理。测试使用独立临时文库及随机测试密钥，结束时移除测试密钥。测试消息由 Tools/Mock.mjs 提供，所有线上供应商只做请求构造检查。运行中请保持测试窗口位于前台。日志位于 build 下对应的 QA 或 AI 目录内，正式版不含测试入口。
+安装 Node.js 和 XeLaTeX 后，可用 `./test-translation.sh` 测试全文翻译、暂停续翻、缓存读取、排版与双语预览。在图形桌面运行 `./test.sh` 检查文库、选文、标注、导出、双语切换及重启。运行 `./test-ai.sh` 需要 Node.js，会启动仅监听本机回环地址的临时测试服务，校验问答、翻译、公式渲染、钥匙串读写和异常处理。测试使用独立临时文库及随机测试密钥，结束时移除测试密钥。测试消息由 Tools/Mock.mjs 提供，所有线上供应商只做请求构造检查。运行中请保持测试窗口位于前台。日志位于 build 下对应的 QA 或 AI 目录内，正式版不含测试入口。
 
 ## 许可证
 
