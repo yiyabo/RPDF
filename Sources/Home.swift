@@ -56,15 +56,15 @@ struct ResumeCard: View {
                 ZStack(alignment:.leading) {
                     Landscape()
                     VStack(alignment:.leading,spacing:12) {
-                        Label("继续阅读",systemImage:"book").font(.system(size:12,weight:.medium)).foregroundStyle(Color.pine)
+                        Label(tr("继续阅读"),systemImage:"book").font(.system(size:12,weight:.medium)).foregroundStyle(Color.pine)
                         Text(book.title).font(.system(size:23,weight:.semibold)).lineLimit(2).truncationMode(.middle).fixedSize(horizontal:false,vertical:true)
                         HStack(spacing:7) {
-                            Text(book.pages>0 ? "第 \(book.page+1) / \(book.pages) 页" : "需要密码")
+                            Text(book.pages>0 ? tr("第 \(book.page+1) / \(book.pages) 页","Page \(book.page+1) of \(book.pages)") : tr("需要密码"))
                             Text("·")
-                            Text("\(book.marks.count) 条标注")
+                            Text(noteCountLabel(book.marks.count))
                         }.font(.system(size:12)).foregroundStyle(Color(0x63736D))
                         HStack(spacing:7) {
-                            Text("接着读").font(.system(size:12.5,weight:.medium))
+                            Text(tr("接着读")).font(.system(size:12.5,weight:.medium))
                             Image(systemName:"arrow.right").font(.system(size:11,weight:.semibold))
                         }.padding(.horizontal,15).frame(height:30).foregroundStyle(.white).background(Color.pine,in:Capsule()).padding(.top,4)
                     }.frame(width:geo.size.width*0.48,alignment:.leading).padding(.leading,26)
@@ -79,13 +79,13 @@ struct ShelfItem: View {
     let grid: Bool
     @State private var hover = false
     var detail: String {
-        let page = book.pages>0 ? "\(book.pages) 页" : "已加密"
+        let page = book.pages>0 ? pageCountLabel(book.pages) : tr("已加密")
         let group = r.shelf.folders.first{book.groups.contains($0.id)}?.name
-        return [page,group,book.marks.isEmpty ? nil : "\(book.marks.count) 条标注"].compactMap{$0}.joined(separator:"  ·  ")
+        return [page,group,book.marks.isEmpty ? nil : noteCountLabel(book.marks.count)].compactMap{$0}.joined(separator:"  ·  ")
     }
     var menu: some View {
         Menu { BookMenu(r:r,book:book) } label: { Image(systemName:"ellipsis").frame(width:20,height:22) }
-            .menuStyle(.borderlessButton).fixedSize().menuIndicator(.hidden).help("管理文档")
+            .menuStyle(.borderlessButton).fixedSize().menuIndicator(.hidden).help(tr("管理文档"))
     }
     var caption: some View {
         VStack(alignment:.leading,spacing:6) {
@@ -111,13 +111,13 @@ struct ShelfItem: View {
                 HStack(spacing:15) {
                     Miniature(url:r.storage.url(book.id),page:0,width:36,height:50)
                     caption
-                    Text(book.pages>0 ? "第 \(book.page+1) 页" : "").font(.system(size:12)).foregroundStyle(Color.muted)
+                    Text(book.pages>0 ? pageLabel(book.page+1) : "").font(.system(size:12)).foregroundStyle(Color.muted)
                     menu
                 }.padding(.horizontal,12).frame(height:70).background(hover ? Color.fog : .clear,in:RoundedRectangle(cornerRadius:10))
             }
         }.contentShape(Rectangle()).onHover{hover = $0}
             .onTapGesture { r.resume(book.id) }.contextMenu { BookMenu(r:r,book:book) }
-            .draggable(book.id.uuidString).help(book.title+" · 拖到分组或右键管理")
+            .draggable(book.id.uuidString).help(book.title+tr(" · 拖到分组或右键管理"))
     }
 }
 struct LibraryHome: View {
@@ -127,9 +127,9 @@ struct LibraryHome: View {
     @State private var lastCover: Book?
     var title: String {
         switch r.filter {
-        case .all: return "全部文档"
-        case .starred: return "星标文档"
-        case .group(let id): return r.shelf.folders.first{$0.id==id}?.name ?? "文档"
+        case .all: return tr("全部文档")
+        case .starred: return tr("星标文档")
+        case .group(let id): return r.shelf.folders.first{$0.id==id}?.name ?? tr("文档")
         }
     }
     var header: some View {
@@ -139,7 +139,7 @@ struct LibraryHome: View {
             Spacer()
             HStack(spacing:6) {
                 Image(systemName:"magnifyingglass")
-                TextField("搜索文库",text:$r.query).focused($focused).textFieldStyle(.plain)
+                TextField(tr("搜索文库"),text:$r.query).focused($focused).textFieldStyle(.plain)
                     .onExitCommand { r.query = ""; focused = false }
                 if r.query.isEmpty { Text("⌘K").font(.caption) }
                 else { Button { r.query = "" } label:{ Image(systemName:"xmark.circle.fill") }.buttonStyle(.plain) }
@@ -148,9 +148,9 @@ struct LibraryHome: View {
             Button { r.pickFiles() } label: {
                 HStack(spacing:7) {
                     if r.importing>0 { ProgressView().controlSize(.small) } else { Image(systemName:"plus") }
-                    Text(r.importing>0 ? "正在导入" : "导入 PDF").fontWeight(.medium)
+                    Text(r.importing>0 ? tr("正在导入") : tr("导入 PDF")).fontWeight(.medium)
                 }.padding(.horizontal,15).frame(height:34).foregroundStyle(.white).background(Color.pine,in:RoundedRectangle(cornerRadius:9))
-            }.buttonStyle(.plain).help("导入 PDF  ⌘O")
+            }.buttonStyle(.plain).help(tr("导入 PDF  ⌘O"))
         }
     }
     var body: some View {
@@ -164,28 +164,28 @@ struct LibraryHome: View {
                         if let b = (r.home ? r.active : lastCover), r.filter == .all && r.query.clean.isEmpty { ResumeCard(r:r,book:b).padding(.bottom,25) }
                         HStack(spacing:6) {
                             Menu {
-                                Button("按导入顺序") { r.sortByName = false }
-                                Button("按名称排序") { r.sortByName = true }
-                            } label: { Text(r.sortByName ? "按名称" : "最近导入").font(.system(size:14,weight:.semibold)) }
+                                Button(tr("按导入顺序")) { r.sortByName = false }
+                                Button(tr("按名称排序")) { r.sortByName = true }
+                            } label: { Text(r.sortByName ? tr("按名称") : tr("最近导入")).font(.system(size:14,weight:.semibold)) }
                                 .menuStyle(.borderlessButton).fixedSize()
                             Spacer()
-                            Glyph("square.grid.2x2","网格视图",active:grid,size:14) { grid = true }
-                            Glyph("list.bullet","列表视图",active:!grid,size:15) { grid = false }
+                            Glyph("square.grid.2x2",tr("网格视图"),active:grid,size:14) { grid = true }
+                            Glyph("list.bullet",tr("列表视图"),active:!grid,size:15) { grid = false }
                             Menu {
-                                Button("新建分组…") { r.form = .group(nil) }
+                                Button(tr("新建分组…")) { r.form = .group(nil) }
                                 if r.shelf.books.contains(where:{$0.sample}) {
                                     Divider()
-                                    Button("移除示例文档…") { r.removal = .samples }
+                                    Button(tr("移除示例文档…")) { r.removal = .samples }
                                 }
                             } label: { Image(systemName:"ellipsis").frame(width:26,height:24) }.menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
                         }.padding(.bottom,14)
                         if r.books.isEmpty {
                             VStack(spacing:15) {
                                 Image(systemName:"books.vertical").font(.system(size:32,weight:.light)).foregroundStyle(Color.pine)
-                                Text(!r.query.isEmpty ? "没有匹配的文档" : r.filter == .starred ? "右键点击文档即可加星标" : "拖入 PDF，或按 ⌘O 导入文档").foregroundStyle(Color.muted)
+                                Text(!r.query.isEmpty ? tr("没有匹配的文档") : r.filter == .starred ? tr("右键点击文档即可加星标") : tr("拖入 PDF，或按 ⌘O 导入文档")).foregroundStyle(Color.muted)
                             }.padding(.vertical,80)
                         } else {
-                            LazyVGrid(columns:grid ? [GridItem(.adaptive(minimum:184),spacing:20)] : [GridItem(.flexible())],alignment:.leading,spacing:grid ? 25 : 5) {
+                            LazyVGrid(columns:grid ? [GridItem(.adaptive(minimum:214),spacing:20)] : [GridItem(.flexible())],alignment:.leading,spacing:grid ? 25 : 5) {
                                 ForEach(r.books) { b in ShelfItem(r:r,book:b,grid:grid) }
                             }
                         }

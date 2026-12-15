@@ -4,9 +4,11 @@ cd "$(dirname "$0")"
 mkdir -p build
 dir="$(mktemp -d "$PWD/build/QA-XXXXXX")"
 export PAPER_TEST="$dir"
-CHECK=1 ./build.sh "$dir/纸间测试.app"
-for mode in test restore marks; do
-    /usr/bin/open -n -W --env "PAPER_TEST=$dir" --env "PAPER_MODE=$mode" --stdout "$dir/$mode.log" --stderr "$dir/$mode-error.log" "$dir/纸间测试.app"
+CHECK=1 ./build.sh "$dir/ReaderTests.app"
+for mode in test restore marks language languageRestore; do
+    language="zh-Hans"
+    if [[ "$mode" == language ]]; then language=en; fi
+    /usr/bin/open -n -W --env "PAPER_TEST=$dir" --env "PAPER_MODE=$mode" --env "PAPER_LANGUAGE=$language" --stdout "$dir/$mode.log" --stderr "$dir/$mode-error.log" "$dir/ReaderTests.app"
     cat "$dir/$mode.log"
     [ "$(cat "$dir/failures")" = 0 ]
 done

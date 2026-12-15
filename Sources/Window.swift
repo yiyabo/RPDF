@@ -21,7 +21,7 @@ struct PageControls: View {
     var count: Int { r.active?.pages ?? 0 }
     var body: some View {
         HStack(spacing:3) {
-            Glyph("chevron.left","上一页  ⌘←",size:13) { r.go(r.page-1) }.disabled(r.page==0)
+            Glyph("chevron.left",tr("上一页  ⌘←"),size:13) { r.go(r.page-1) }.disabled(r.page==0)
             TextField("",text:$entry).textFieldStyle(.plain).multilineTextAlignment(.center)
                 .monospacedDigit().focused($editing).frame(width:count > 999 ? 46 : 35,height:25)
                 .background(Color.white,in:RoundedRectangle(cornerRadius:6))
@@ -33,10 +33,10 @@ struct PageControls: View {
                 .onSubmit {
                     if let n = Int(entry) { r.go(n-1) }
                     entry = "\(r.page+1)"; editing = false
-                }.onExitCommand { editing = false }.help("跳到指定页  ⌘L")
+                }.onExitCommand { editing = false }.help(tr("跳到指定页  ⌘L"))
             Text("/").foregroundStyle(Color(0xA0AAA6)).padding(.horizontal,3)
             Text("\(count)").monospacedDigit().foregroundStyle(Color.muted)
-            Glyph("chevron.right","下一页  ⌘→",size:13) { r.go(r.page+1) }.disabled(r.page+1>=count)
+            Glyph("chevron.right",tr("下一页  ⌘→"),size:13) { r.go(r.page+1) }.disabled(r.page+1>=count)
         }.fixedSize()
     }
 }
@@ -44,19 +44,19 @@ struct ZoomControls: View {
     @ObservedObject var r: Reader
     var body: some View {
         HStack(spacing:0) {
-            Glyph("minus","缩小  ⌘−",size:13) { r.zoom(r.view.scaleFactor/1.15) }
+            Glyph("minus",tr("缩小  ⌘−"),size:13) { r.zoom(r.view.scaleFactor/1.15) }
             Menu {
-                Button("自动缩放") { r.zoom(nil,auto:true) }
-                Button("适合宽度  ⌘0") { r.zoom(nil) }
-                Button("显示整页") { r.fitPage() }
+                Button(tr("自动缩放")) { r.zoom(nil,auto:true) }
+                Button(tr("适合宽度  ⌘0")) { r.zoom(nil) }
+                Button(tr("显示整页")) { r.fitPage() }
                 Divider()
                 ForEach([50,75,100,125,150,200,300],id:\.self) { p in
                     Button("\(p)%") { r.zoom(CGFloat(p)/100) }
                 }
             } label: {
                 Text("\(r.scale)%").font(.system(size:12,weight:.medium)).monospacedDigit().frame(width:44)
-            }.menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize().help("缩放选项")
-            Glyph("plus","放大  ⌘+",size:13) { r.zoom(r.view.scaleFactor*1.15) }
+            }.menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize().help(tr("缩放选项"))
+            Glyph("plus",tr("放大  ⌘+"),size:13) { r.zoom(r.view.scaleFactor*1.15) }
         }.fixedSize()
     }
 }
@@ -67,8 +67,8 @@ struct TopBar: View {
         HStack(spacing:6) {
             if !r.shelf.left {
                 Spacer().frame(width:63)
-                Glyph("books.vertical","返回文库  ⌘B") { r.showHome() }
-                Glyph("sidebar.left","显示页面  ⌘1") { r.shelf.left = true; r.saveLater() }
+                Glyph("books.vertical",tr("返回文库  ⌘B")) { r.showHome() }
+                Glyph("sidebar.left",tr("显示页面  ⌘1")) { r.shelf.left = true; r.saveLater() }
             }
             if let b = r.active {
                 Menu { BookMenu(r:r,book:b) } label: {
@@ -78,20 +78,20 @@ struct TopBar: View {
                         Image(systemName:"chevron.down").font(.system(size:9,weight:.bold)).foregroundStyle(Color.muted)
                     }.contentShape(Rectangle())
                 }.menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize(horizontal:false,vertical:true)
-                    .frame(maxWidth:212,alignment:.leading).help(b.title + " · 文档选项")
-            } else { Text("纸间").font(.headline) }
+                    .frame(maxWidth:212,alignment:.leading).help(b.title + tr(" · 文档选项"))
+            } else { Text(applicationName).font(.headline) }
             Spacer(minLength:0)
             if r.pdf != nil && !r.locked {
                 PageControls(r:r)
                 VRule()
                 ZoomControls(r:r)
                 if width>838 {
-                    Glyph("arrow.left.and.right.square","适合宽度  ⌘0",size:16) { r.zoom(nil) }
+                    Glyph("arrow.left.and.right.square",tr("适合宽度  ⌘0"),size:16) { r.zoom(nil) }
                 }
                 Spacer(minLength:3)
                 HStack(spacing:4) {
                     HStack(spacing:0) {
-                        Glyph("highlighter",r.annotating ? "关闭连续高亮" : "高亮选文或开启连续高亮  ⇧⌘H",active:r.annotating,size:16) { r.highlight(r.tint) }
+                        Glyph("highlighter",r.annotating ? tr("关闭连续高亮") : tr("高亮选文或开启连续高亮  ⇧⌘H"),active:r.annotating,size:16) { r.highlight(r.tint) }
                             .overlay(alignment:.bottom) { Capsule().fill(r.tint.dot).frame(width:18,height:3).allowsHitTesting(false) }
                         Menu {
                             ForEach(Tint.allCases,id:\.self) { c in
@@ -99,17 +99,17 @@ struct TopBar: View {
                             }
                         } label: {
                             Image(systemName:"chevron.down").font(.system(size:9,weight:.semibold)).frame(width:11,height:24)
-                        }.menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize().help("高亮颜色")
+                        }.menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize().help(tr("高亮颜色"))
                     }
-                    Glyph("square.and.pencil","写批注  ⌘N",size:16) { r.note() }
+                    Glyph("square.and.pencil",tr("写批注  ⌘N"),size:16) { r.note() }
                     VRule()
-                    Glyph("magnifyingglass","文内搜索  ⌘F",active:r.searchOpen,size:15) {
+                    Glyph("magnifyingglass",tr("文内搜索  ⌘F"),active:r.searchOpen,size:15) {
                         if r.searchOpen { r.closeSearch() } else { r.showSearch() }
                     }
                     if width>805 {
-                        Glyph(r.shelf.left || r.shelf.right ? "arrow.up.left.and.arrow.down.right" : "arrow.down.right.and.arrow.up.left","切换专注阅读  ⇧⌘F",size:14) { r.toggleFocus() }
+                        Glyph(r.shelf.left || r.shelf.right ? "arrow.up.left.and.arrow.down.right" : "arrow.down.right.and.arrow.up.left",tr("切换专注阅读  ⇧⌘F"),size:14) { r.toggleFocus() }
                     }
-                    Glyph("sidebar.right","AI、翻译与标注  ⌘2",active:r.shelf.right,size:16) { r.shelf.right.toggle(); r.saveLater() }
+                    Glyph("sidebar.right",tr("AI、翻译与标注  ⌘2"),active:r.shelf.right,size:16) { r.shelf.right.toggle(); r.saveLater() }
                 }.fixedSize()
             }
         }.padding(.horizontal,17).frame(height:54).background(Color(0xFCFDFC))
@@ -121,16 +121,16 @@ struct FindBox: View {
     var body: some View {
         HStack(spacing:4) {
             Image(systemName:"magnifyingglass").foregroundStyle(Color.muted)
-            TextField("在文档中查找",text:$r.term).focused($focus).textFieldStyle(.plain).frame(width:156)
+            TextField(tr("在文档中查找"),text:$r.term).focused($focus).textFieldStyle(.plain).frame(width:156)
                 .onSubmit { r.showHit(1) }.onExitCommand { r.closeSearch() }
             if r.searching { ProgressView().controlSize(.small) }
             if !r.term.isEmpty {
                 Text(r.hits.isEmpty ? "0" : "\(r.hit+1)/\(r.hits.count)").font(.caption.monospacedDigit()).foregroundStyle(Color.muted)
             }
-            Glyph("chevron.up","上一个",size:12) { r.showHit(-1) }.disabled(r.hits.isEmpty)
-            Glyph("chevron.down","下一个",size:12) { r.showHit(1) }.disabled(r.hits.isEmpty)
+            Glyph("chevron.up",tr("上一个"),size:12) { r.showHit(-1) }.disabled(r.hits.isEmpty)
+            Glyph("chevron.down",tr("下一个"),size:12) { r.showHit(1) }.disabled(r.hits.isEmpty)
             VRule()
-            Glyph("xmark","关闭搜索",size:12) { r.closeSearch() }
+            Glyph("xmark",tr("关闭搜索"),size:12) { r.closeSearch() }
         }.padding(.leading,13).padding(.trailing,5).padding(.vertical,5)
             .background(.white,in:RoundedRectangle(cornerRadius:11))
             .shadow(color:.black.opacity(0.16),radius:9,y:2)
@@ -154,16 +154,16 @@ struct ReadingArea: View {
                 if r.pdf == nil {
                     VStack(spacing:18) {
                         Image(nsImage:NSApp.applicationIconImage).resizable().frame(width:88,height:88)
-                        Text("纸间").font(.system(size:25,weight:.semibold))
-                        Text("将 PDF 拖到这里，或按 ⌘O 导入").foregroundStyle(Color.muted)
-                        Button("选择 PDF…") { r.pickFiles() }.controlSize(.large).buttonStyle(.borderedProminent)
+                        Text(applicationName).font(.system(size:25,weight:.semibold))
+                        Text(tr("将 PDF 拖到这里，或按 ⌘O 导入")).foregroundStyle(Color.muted)
+                        Button(tr("选择 PDF…")) { r.pickFiles() }.controlSize(.large).buttonStyle(.borderedProminent)
                     }
                 } else if r.locked {
                     VStack(spacing:18) {
                         Image(systemName:"lock").font(.largeTitle)
-                        Text("此文档需要密码").font(.headline)
-                        SecureField("输入文档密码",text:$password).frame(width:220).onSubmit { unlock() }
-                        Button("打开") { unlock() }.buttonStyle(.borderedProminent)
+                        Text(tr("此文档需要密码")).font(.headline)
+                        SecureField(tr("输入文档密码"),text:$password).frame(width:220).onSubmit { unlock() }
+                        Button(tr("打开")) { unlock() }.buttonStyle(.borderedProminent)
                     }
                 }
                 if r.annotating {
@@ -174,7 +174,7 @@ struct ReadingArea: View {
                         } label: {
                             HStack(spacing:9) {
                                 Circle().fill(r.tint.dot).frame(width:11,height:11)
-                                Text("连续高亮").font(.system(size:12,weight:.medium))
+                                Text(tr("连续高亮")).font(.system(size:12,weight:.medium))
                                 Image(systemName:"xmark").font(.caption)
                             }.padding(.vertical,9).padding(.horizontal,15).background(.white,in:Capsule()).shadow(color:.black.opacity(0.16),radius:6,y:1)
                         }.buttonStyle(.plain).padding(.bottom,22)
@@ -255,11 +255,12 @@ struct Root: View {
             }.tint(Color.pine)
         }
         .alert(item:$r.removal) { item in
-            Alert(title:Text(item.title),message:Text(item.detail),primaryButton:.destructive(Text("确认移除")) { r.remove(item) },secondaryButton:.cancel(Text("取消")))
+            Alert(title:Text(item.title),message:Text(item.detail),primaryButton:.destructive(Text(tr("确认移除"))) { r.remove(item) },secondaryButton:.cancel(Text(tr("取消"))))
         }
-        .alert("纸间",isPresented:Binding(get:{r.notice != nil},set:{ if !$0 { r.notice = nil } })) {
-            Button("好") { r.notice = nil }
+        .alert(applicationName,isPresented:Binding(get:{r.notice != nil},set:{ if !$0 { r.notice = nil } })) {
+            Button(tr("好")) { r.notice = nil }
         } message: { Text(r.notice?.message ?? "") }
+        .environment(\.locale,Locale(identifier:r.language.code))
     }
 }
 

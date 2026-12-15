@@ -43,6 +43,10 @@ func runChecks(_ a:AppDelegate,_ tmp:URL) {
     snap(a,tmp,"window")
     if mode == "preview" { finish(); return }
     if mode == "ai" { runAI(a,tmp);return }
+    if mode == "language" || mode == "languageRestore" {
+        Task { @MainActor in await checkLanguage(a,tmp,restore:mode == "languageRestore") }
+        return
+    }
     if mode == "marks" { Task { @MainActor in await checkHighlights(a,tmp) }; return }
     if mode == "live" { return }
     if mode == "motion" {

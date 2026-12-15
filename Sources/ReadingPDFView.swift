@@ -27,7 +27,7 @@ final class ReadingPDFView: PDFView {
         }
         remove.identifier = NSUserInterfaceItemIdentifier("removeHighlight")
         menu.addItem(remove)
-        menu.addItem(command(mark.text.isEmpty ? "添加批注…" : "编辑批注…","square.and.pencil") { r,m in r.edit(m) })
+        menu.addItem(command(mark.text.isEmpty ? tr("添加批注…") : tr("编辑批注…"),"square.and.pencil") { r,m in r.edit(m) })
         let colors = NSMenu()
         for tint in Tint.allCases {
             let item = command(tint.label,"circle.fill") { r,m in
@@ -39,13 +39,13 @@ final class ReadingPDFView: PDFView {
             item.image = item.image?.withSymbolConfiguration(.init(paletteColors:[tint.marker.withAlphaComponent(1)]))
             colors.addItem(item)
         }
-        let change = NSMenuItem(title:"更改高亮颜色",action:nil,keyEquivalent:"")
+        let change = NSMenuItem(title:tr("更改高亮颜色"),action:nil,keyEquivalent:"")
         change.image = NSImage(systemSymbolName:"highlighter",accessibilityDescription:nil)
         change.submenu = colors
         menu.addItem(change)
         if !mark.quote.isEmpty {
             menu.addItem(.separator())
-            menu.addItem(command("拷贝摘录","doc.on.doc") { _,m in
+            menu.addItem(command(tr("拷贝摘录"),"doc.on.doc") { _,m in
                 NSPasteboard.general.clearContents()
                 NSPasteboard.general.setString(m.quote,forType:.string)
             })

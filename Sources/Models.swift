@@ -47,18 +47,18 @@ struct Profile: Codable, Equatable {
         guard var parts = URLComponents(string:target), let host = parts.host, !host.isEmpty,
               parts.user == nil, parts.password == nil, parts.fragment == nil, parts.query == nil,
               parts.scheme == "https" || (parts.scheme=="http" && ["127.0.0.1","localhost","[::1]","::1"].contains(host.lowercased())) else {
-            throw AIError("请填入 HTTPS 接口地址。本机服务也可使用 http://localhost 或 127.0.0.1。")
+            throw AIError(tr("请填入 HTTPS 接口地址。本机服务也可使用 http://localhost 或 127.0.0.1。"))
         }
         while parts.path.hasSuffix("/") { parts.path.removeLast() }
         if !parts.path.hasSuffix("/chat/completions") { parts.path += "/chat/completions" }
-        guard let url = parts.url else { throw AIError("接口地址格式有误。") }
+        guard let url = parts.url else { throw AIError(tr("接口地址格式有误。")) }
         return url
     }
     func validated(_ key: String) throws -> Connection {
-        guard !model.clean.isEmpty else { throw AIError("请填写模型 ID。") }
+        guard !model.clean.isEmpty else { throw AIError(tr("请填写模型 ID。")) }
         let url = try destination()
-        if key.clean.isEmpty && vendor != .custom { throw AIError("请填写 \(vendor.rawValue) API Key。") }
-        if key.clean.contains(where:{$0.isWhitespace}) { throw AIError("密钥中不能包含空格或换行。") }
+        if key.clean.isEmpty && vendor != .custom { throw AIError(tr("请填写 \(vendor.label) API Key。","Enter your \(vendor.label) API key.")) }
+        if key.clean.contains(where:{$0.isWhitespace}) { throw AIError(tr("密钥中不能包含空格或换行。")) }
         return Connection(profile:self,url:url,key:key.clean)
     }
 }
@@ -91,7 +91,7 @@ enum Secret {
         var result: CFTypeRef?
         let status = SecItemCopyMatching(q as CFDictionary,&result)
         guard status == errSecSuccess, let data = result as? Data, let text = String(data:data,encoding:.utf8) else {
-            throw AIError("无法读取钥匙串中的密钥。请在模型设置中重新输入。")
+            throw AIError(tr("无法读取钥匙串中的密钥。请在模型设置中重新输入。"))
         }
         return text
     }
@@ -110,7 +110,7 @@ enum Secret {
                 status = SecItemAdd(q as CFDictionary,nil)
             } else { status = update }
         }
-        if status != errSecSuccess { throw AIError("钥匙串未能保存更改（\(status)）。请检查钥匙串权限。") }
+        if status != errSecSuccess { throw AIError(tr("钥匙串未能保存更改（\(status)）。请检查钥匙串权限。","Keychain could not save your changes (\(status)). Check access permissions.")) }
     }
 }
 final class NoRedirect: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
@@ -139,9 +139,9 @@ struct Connection {
     }
     func text(from data: Data) throws -> (String,Bool) {
         guard let payload = try? JSONSerialization.jsonObject(with:data) as? [String:Any] else {
-            throw AIError("返回的数据格式无法识别。请检查接口是否兼容 Chat Completions。")
+            throw AIError(tr("返回的数据格式无法识别。请检查接口是否兼容 Chat Completions。"))
         }
-        if payload["error"] != nil { throw AIError("模型服务返回错误，请检查模型 ID、额度或上下文长度。") }
+        if payload["error"] != nil { throw AIError(tr("模型服务返回错误，请检查模型 ID、额度或上下文长度。")) }
         guard let first = (payload["choices"] as? [[String:Any]])?.first else { return ("",false) }
         let delta = (first["delta"] ?? first["message"]) as? [String:Any]
         let parts = delta?["content"] as? [[String:Any]]
@@ -150,19 +150,19 @@ struct Connection {
     }
     func run(_ messages:[[String:String]], partial: @escaping @MainActor (String)->Void) async throws -> String {
         let (bytes,response) = try await Self.session.bytes(for:request(messages))
-        guard let http = response as? HTTPURLResponse else { throw AIError("服务未返回 HTTP 响应。") }
+        guard let http = response as? HTTPURLResponse else { throw AIError(tr("服务未返回 HTTP 响应。")) }
         guard (200...299).contains(http.statusCode) else {
             bytes.task.cancel()
             let info: String
             switch http.statusCode {
-            case 401,403: info = "请检查 API Key 和模型访问权限。"
-            case 402: info = "请检查账户余额。"
-            case 404: info = "请检查接口地址和模型 ID。"
-            case 413: info = "文档过长，请使用当前页或选中文字。"
-            case 429: info = "请求过于频繁或额度不足，请稍后再试。"
-            case 400,422: info = "请检查模型名称、流式选项或尝试缩小提问范围。"
-            case 300...399: info = "接口要求跳转。请填写最终服务地址。"
-            default: info = "请稍后重试或更换服务。"
+            case 401,403: info = tr("请检查 API Key 和模型访问权限。")
+            case 402: info = tr("请检查账户余额。")
+            case 404: info = tr("请检查接口地址和模型 ID。")
+            case 413: info = tr("文档过长，请使用当前页或选中文字。")
+            case 429: info = tr("请求过于频繁或额度不足，请稍后再试。")
+            case 400,422: info = tr("请检查模型名称、流式选项或尝试缩小提问范围。")
+            case 300...399: info = tr("接口要求跳转。请填写最终服务地址。")
+            default: info = tr("请稍后重试或更换服务。")
             }
             throw AIError("HTTP \(http.statusCode) · \(info)")
         }
@@ -184,18 +184,18 @@ struct Connection {
                     update = Date()
                     await partial(answer)
                 }
-                if answer.utf8.count > 800_000 { bytes.task.cancel(); throw AIError("回复过长，请缩小提问范围。") }
+                if answer.utf8.count > 800_000 { bytes.task.cancel(); throw AIError(tr("回复过长，请缩小提问范围。")) }
             } else if !streamed && !line.hasPrefix(":") && !line.hasPrefix("event:") {
                 raw += line
-                if raw.utf8.count > 4_000_000 { bytes.task.cancel(); throw AIError("返回的数据过大。") }
+                if raw.utf8.count > 4_000_000 { bytes.task.cancel(); throw AIError(tr("返回的数据过大。")) }
             }
         }
         try Task.checkCancellation()
         if !streamed { (answer,truncated) = try text(from:Data(raw.utf8)) }
-        if answer.clean.isEmpty { throw AIError("没有收到正文。请检查模型 ID 或切换流式设置。") }
-        if truncated { answer += "\n\n*已达到模型的输出长度限制。*" }
+        if answer.clean.isEmpty { throw AIError(tr("没有收到正文。请检查模型 ID 或切换流式设置。")) }
+        if truncated { answer += tr("\n\n*已达到模型的输出长度限制。*") }
         else if streamed && !finished && http.value(forHTTPHeaderField:"Content-Type")?.contains("event-stream")==true {
-            answer += "\n\n*流式连接已结束，请确认回复是否完整。*"
+            answer += tr("\n\n*流式连接已结束，请确认回复是否完整。*")
         }
         return answer
     }

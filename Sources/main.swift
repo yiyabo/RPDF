@@ -22,12 +22,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         NSApp.appearance = NSAppearance(named:.aqua)
         #if CHECK
         guard let path = ProcessInfo.processInfo.environment["PAPER_TEST"] else { NSApp.terminate(nil); return }
+        if ProcessInfo.processInfo.environment["PAPER_MODE"] != "languageRestore" {
+            let language = ProcessInfo.processInfo.environment["PAPER_LANGUAGE"] ?? "zh-Hans"
+            UserDefaults.standard.set(language,forKey:InterfaceLanguage.key)
+        }
         let tmp = URL(fileURLWithPath:path,isDirectory:true)
         reader = Reader(storage:Storage(at:tmp))
         #else
         reader = Reader()
         #endif
         let r = reader!
+        r.refreshMenus = { [weak self, weak r] in
+            guard let r else { return }
+            self?.installMenu(r)
+        }
         installMenu(r)
         let screen = NSScreen.main?.visibleFrame ?? NSRect(x:0,y:0,width:1440,height:900)
         let w = min(1310,screen.width-50), h = min(860,screen.height-46)
@@ -35,7 +43,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
                            styleMask:[.titled,.closable,.miniaturizable,.resizable,.fullSizeContentView],
                            backing:.buffered,defer:false)
         window = win
-        win.title = "纸间"
+        #if CHECK
+        if ProcessInfo.processInfo.environment["PAPER_SNAP"]=="1" {
+            win.collectionBehavior = [.canJoinAllApplications]
+        }
+        #endif
+        win.title = applicationName
         win.titlebarAppearsTransparent = true
         win.titleVisibility = .hidden
         win.titlebarSeparatorStyle = .none
@@ -109,51 +122,62 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
                 fn()
             })
         }
-        let app = menu("纸间")
-        app.addItem(withTitle:"关于纸间",action:#selector(NSApplication.orderFrontStandardAboutPanel(_:)),keyEquivalent:"")
-        add(app,"AI 模型设置…",",") { r.assistant.setting = true }
+        let app = menu(applicationName)
+        app.addItem(withTitle:tr("关于\(applicationName)","About \(applicationName)"),action:#selector(NSApplication.orderFrontStandardAboutPanel(_:)),keyEquivalent:"")
+        let languages = NSMenu()
+        for language in InterfaceLanguage.allCases {
+            let item = CommandItem(language.title,"",[]) { [weak r] in
+                DispatchQueue.main.async { r?.setLanguage(language) }
+            }
+            item.state = language==r.language ? .on : .off
+            languages.addItem(item)
+        }
+        let languageItem = NSMenuItem(title:tr("语言"),action:nil,keyEquivalent:"")
+        languageItem.submenu = languages
+        app.addItem(languageItem)
+        add(app,tr("AI 模型设置…"),",") { r.assistant.setting = true }
         app.addItem(.separator())
-        app.addItem(withTitle:"隐藏纸间",action:#selector(NSApplication.hide(_:)),keyEquivalent:"h")
-        app.addItem(withTitle:"退出纸间",action:#selector(NSApplication.terminate(_:)),keyEquivalent:"q")
-        let file = menu("文件")
-        add(file,"导入 PDF…","o") { r.pickFiles() }
-        add(file,"新建分组…","n",shift) { r.form = .group(nil) }
+        app.addItem(withTitle:tr("隐藏\(applicationName)","Hide \(applicationName)"),action:#selector(NSApplication.hide(_:)),keyEquivalent:"h")
+        app.addItem(withTitle:tr("退出\(applicationName)","Quit \(applicationName)"),action:#selector(NSApplication.terminate(_:)),keyEquivalent:"q")
+        let file = menu(tr("文件"))
+        add(file,tr("导入 PDF…"),"o") { r.pickFiles() }
+        add(file,tr("新建分组…"),"n",shift) { r.form = .group(nil) }
         file.addItem(.separator())
-        add(file,"导出含标注的 PDF…","e",shift) { r.export() }
+        add(file,tr("导出含标注的 PDF…"),"e",shift) { r.export() }
         file.addItem(.separator())
-        file.addItem(withTitle:"关闭窗口",action:#selector(NSWindow.performClose(_:)),keyEquivalent:"w")
-        let edit = menu("编辑")
-        edit.addItem(withTitle:"撤销",action:Selector(("undo:")),keyEquivalent:"z")
-        edit.addItem(withTitle:"重做",action:Selector(("redo:")),keyEquivalent:"Z")
+        file.addItem(withTitle:tr("关闭窗口"),action:#selector(NSWindow.performClose(_:)),keyEquivalent:"w")
+        let edit = menu(tr("编辑"))
+        edit.addItem(withTitle:tr("撤销"),action:Selector(("undo:")),keyEquivalent:"z")
+        edit.addItem(withTitle:tr("重做"),action:Selector(("redo:")),keyEquivalent:"Z")
         edit.addItem(.separator())
-        for (title,selector,key) in [("剪切","cut:","x"),("拷贝","copy:","c"),("粘贴","paste:","v"),("全选","selectAll:","a")] {
+        for (title,selector,key) in [(tr("剪切"),"cut:","x"),(tr("拷贝"),"copy:","c"),(tr("粘贴"),"paste:","v"),(tr("全选"),"selectAll:","a")] {
             edit.addItem(withTitle:title,action:Selector((selector)),keyEquivalent:key)
         }
         edit.addItem(.separator())
-        add(edit,"在文档中查找…","f") { r.showSearch() }
-        add(edit,"查找下一个","g") { r.showHit(1) }
-        add(edit,"搜索文库…","k") { r.showHome(); DispatchQueue.main.asyncAfter(deadline:.now()+0.12) { r.focusLibrary += 1 } }
-        let view = menu("阅读")
-        add(view,"文库与阅读切换","b") { if r.home { if let id = r.activeID { r.resume(id) } } else { r.showHome() } }
-        add(view,"显示或隐藏页面","1") { r.shelf.left.toggle(); r.saveLater() }
-        add(view,"显示或隐藏右侧栏","2") { r.shelf.right.toggle(); r.saveLater() }
-        add(view,"AI 问答","j") { r.showPanel(.ask) }
-        add(view,"翻译选文","t",shift) { r.translateSelection() }
-        add(view,"专注阅读","f",shift) { r.toggleFocus() }
+        add(edit,tr("在文档中查找…"),"f") { r.showSearch() }
+        add(edit,tr("查找下一个"),"g") { r.showHit(1) }
+        add(edit,tr("搜索文库…"),"k") { r.showHome(); DispatchQueue.main.asyncAfter(deadline:.now()+0.12) { r.focusLibrary += 1 } }
+        let view = menu(tr("阅读"))
+        add(view,tr("文库与阅读切换"),"b") { if r.home { if let id = r.activeID { r.resume(id) } } else { r.showHome() } }
+        add(view,tr("显示或隐藏页面"),"1") { r.shelf.left.toggle(); r.saveLater() }
+        add(view,tr("显示或隐藏右侧栏"),"2") { r.shelf.right.toggle(); r.saveLater() }
+        add(view,tr("AI 问答"),"j") { r.showPanel(.ask) }
+        add(view,tr("翻译选文"),"t",shift) { r.translateSelection() }
+        add(view,tr("专注阅读"),"f",shift) { r.toggleFocus() }
         view.addItem(.separator())
-        add(view,"上一页",String(UnicodeScalar(NSLeftArrowFunctionKey)!)) { r.go(r.page-1) }
-        add(view,"下一页",String(UnicodeScalar(NSRightArrowFunctionKey)!)) { r.go(r.page+1) }
-        add(view,"前往页码…","l") { r.focusPage += 1 }
+        add(view,tr("上一页"),String(UnicodeScalar(NSLeftArrowFunctionKey)!)) { r.go(r.page-1) }
+        add(view,tr("下一页"),String(UnicodeScalar(NSRightArrowFunctionKey)!)) { r.go(r.page+1) }
+        add(view,tr("前往页码…"),"l") { r.focusPage += 1 }
         view.addItem(.separator())
-        add(view,"适合宽度","0") { r.zoom(nil) }
-        add(view,"放大","+") { r.zoom(r.view.scaleFactor*1.15) }
-        add(view,"缩小","-") { r.zoom(r.view.scaleFactor/1.15) }
-        let notes = menu("标注")
-        add(notes,"高亮选文或切换连续高亮","h",shift) { r.highlight(r.tint) }
-        add(notes,"写批注…","n",cmd) { r.note() }
-        let windows = menu("窗口")
-        windows.addItem(withTitle:"最小化",action:#selector(NSWindow.performMiniaturize(_:)),keyEquivalent:"m")
-        windows.addItem(withTitle:"缩放",action:#selector(NSWindow.performZoom(_:)),keyEquivalent:"")
+        add(view,tr("适合宽度"),"0") { r.zoom(nil) }
+        add(view,tr("放大"),"+") { r.zoom(r.view.scaleFactor*1.15) }
+        add(view,tr("缩小"),"-") { r.zoom(r.view.scaleFactor/1.15) }
+        let notes = menu(tr("标注"))
+        add(notes,tr("高亮选文或切换连续高亮"),"h",shift) { r.highlight(r.tint) }
+        add(notes,tr("写批注…"),"n",cmd) { r.note() }
+        let windows = menu(tr("窗口"))
+        windows.addItem(withTitle:tr("最小化"),action:#selector(NSWindow.performMiniaturize(_:)),keyEquivalent:"m")
+        windows.addItem(withTitle:tr("缩放"),action:#selector(NSWindow.performZoom(_:)),keyEquivalent:"")
         NSApp.windowsMenu = windows
         NSApp.mainMenu = bar
     }

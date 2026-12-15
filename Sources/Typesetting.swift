@@ -3,6 +3,7 @@ import SwiftUI
 @preconcurrency import WebKit
 
 struct Typeset: NSViewRepresentable {
+    @Environment(\.locale) private var displayLocale
     let reader: Reader
     let rows: [Exchange]
     let translation: Bool
@@ -14,6 +15,7 @@ struct Typeset: NSViewRepresentable {
         var rows = [Exchange]()
         var translation = false
         var compact = false
+        var language = "zh-Hans"
         var fingerprint = ""
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
             loaded = true; fingerprint = ""; refresh()
@@ -38,10 +40,10 @@ struct Typeset: NSViewRepresentable {
             guard loaded, let view else { return }
             let last = rows.last
             let stamp = "\(rows.count)\(last?.id.uuidString ?? "")\(last?.output.utf8.count ?? 0)\(last?.hint ?? "")\(last?.failure ?? "")\(last?.complete ?? false)"
-            if fingerprint==stamp { return }
-            fingerprint = stamp
+            if fingerprint==language+stamp { return }
+            fingerprint = language+stamp
             let list:[[String:Any]] = rows.map { ["id":$0.id.uuidString,"prompt":$0.prompt,"output":$0.output,"hint":$0.hint,"failure":$0.failure,"pending":!$0.complete && $0.failure.isEmpty] }
-            view.callAsyncJavaScript("document.body.classList.toggle('compact',compact); updateReader(rows, translation)",arguments:["rows":list,"translation":translation,"compact":compact],in:nil,in:.page) { [weak self] result in
+            view.callAsyncJavaScript("document.body.classList.toggle('compact',compact); updateReader(rows, translation, language)",arguments:["rows":list,"translation":translation,"compact":compact,"language":language],in:nil,in:.page) { [weak self] result in
                 if case .failure = result, let self {
                     self.view?.callAsyncJavaScript("document.body.innerText=plain",arguments:["plain":self.rows.map{$0.prompt+"\n\n"+$0.output+"\n"+$0.failure}.joined(separator:"\n\n")],in:nil,in:.page,completionHandler:nil)
                 }
@@ -64,6 +66,7 @@ struct Typeset: NSViewRepresentable {
     }
     func updateNSView(_ nsView: WKWebView,context:Context) {
         let bridge = context.coordinator
+        bridge.language = displayLocale.identifier.hasPrefix("zh") ? "zh-Hans" : "en"
         bridge.rows = rows; bridge.translation = translation
         bridge.compact = compact
         bridge.refresh()

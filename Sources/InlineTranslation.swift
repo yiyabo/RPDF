@@ -153,25 +153,25 @@ struct InlineResult: View {
     var body: some View {
         VStack(spacing:0) {
             HStack(spacing:4) {
-                Text("译").font(.system(size:13,weight:.semibold)).foregroundStyle(Color.pine)
+                TranslateSymbol().font(.system(size:13,weight:.semibold)).foregroundStyle(Color.pine)
                     .frame(width:21,height:21).background(Color(0xDFEEE6),in:RoundedRectangle(cornerRadius:6))
                 Text(ai.prefs.language).font(.system(size:12,weight:.medium)).foregroundStyle(Color.pine).padding(.leading,3)
                 if ai.translating { ProgressView().controlSize(.mini).padding(.leading,5) }
                 Spacer()
                 if !error.isEmpty {
-                    Button("重试") { ai.translate(item.phrase,page:item.page) }.font(.system(size:12)).buttonStyle(.plain).foregroundStyle(Color.pine)
+                    Button(tr("重试")) { ai.translate(item.phrase,page:item.page) }.font(.system(size:12)).buttonStyle(.plain).foregroundStyle(Color.pine)
                 }
-                Glyph(copied ? "checkmark" : "doc.on.doc",copied ? "已复制" : "复制译文",size:13) { copy() }
+                Glyph(copied ? "checkmark" : "doc.on.doc",copied ? tr("已复制") : tr("复制译文"),size:13) { copy() }
                     .disabled(reply?.output.isEmpty != false)
-                Glyph("sidebar.right","在翻译栏中查看",size:14) { reader.expandTranslation() }
-                Glyph("xmark","关闭译文  Esc",size:12) { reader.closeTranslation() }
+                Glyph("sidebar.right",tr("在翻译栏中查看"),size:14) { reader.expandTranslation() }
+                Glyph("xmark",tr("关闭译文  Esc"),size:12) { reader.closeTranslation() }
             }.padding(.leading,14).padding(.trailing,8).frame(height:36)
             if !error.isEmpty && reply?.output.isEmpty != false {
                 ScrollView { Text(error).font(.system(size:13)).foregroundStyle(Color(0x975533)).frame(maxWidth:.infinity,alignment:.leading).padding(.horizontal,15) }
             } else if let reply {
                 Typeset(reader:reader,rows:[reply],translation:true,compact:true)
             } else {
-                Text("正在翻译…").font(.callout).foregroundStyle(Color.muted).frame(maxWidth:.infinity,maxHeight:.infinity,alignment:.leading).padding(.horizontal,15)
+                Text(tr("正在翻译…")).font(.callout).foregroundStyle(Color.muted).frame(maxWidth:.infinity,maxHeight:.infinity,alignment:.leading).padding(.horizontal,15)
             }
         }
         .padding(.bottom,5)

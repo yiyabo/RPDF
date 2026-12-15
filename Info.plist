@@ -3,9 +3,9 @@
 <plist version="1.0">
 <dict>
 	<key>CFBundleDevelopmentRegion</key>
-	<string>zh_CN</string>
+	<string>en</string>
 	<key>CFBundleDisplayName</key>
-	<string>纸间</string>
+	<string>RPDF</string>
 	<key>CFBundleDocumentTypes</key>
 	<array>
 		<dict>
@@ -22,23 +22,24 @@
 		</dict>
 	</array>
 	<key>CFBundleExecutable</key>
-	<string>ZhiJian</string>
+	<string>RPDF</string>
 	<key>CFBundleIconFile</key>
 	<string>AppIcon</string>
 	<key>CFBundleIdentifier</key>
 	<string>studio.zhijian.PDFReader</string>
 	<key>CFBundleLocalizations</key>
 	<array>
+		<string>en</string>
 		<string>zh-Hans</string>
 	</array>
 	<key>CFBundleName</key>
-	<string>纸间</string>
+	<string>RPDF</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>2.4</string>
+	<string>2.5</string>
 	<key>CFBundleVersion</key>
-	<string>6</string>
+	<string>7</string>
 	<key>LSMinimumSystemVersion</key>
 	<string>14.0</string>
 	<key>NSAppTransportSecurity</key>
@@ -49,7 +50,7 @@
 	<key>NSHighResolutionCapable</key>
 	<true/>
 	<key>NSHumanReadableCopyright</key>
-	<string>纸间 · PDF 阅读器</string>
+	<string>RPDF · PDF Reader</string>
 	<key>NSPrincipalClass</key>
 	<string>NSApplication</string>
 </dict>

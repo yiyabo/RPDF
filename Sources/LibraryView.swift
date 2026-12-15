@@ -80,21 +80,21 @@ struct BookMenu: View {
     @ObservedObject var r: Reader
     let book: Book
     var body: some View {
-        Button(book.star ? "取消星标" : "加星标",systemImage:book.star ? "star.slash" : "star") { r.toggleStar(book.id) }
-        Menu("添加到分组",systemImage:"folder") {
+        Button(book.star ? tr("取消星标") : tr("加星标"),systemImage:book.star ? "star.slash" : "star") { r.toggleStar(book.id) }
+        Menu(tr("添加到分组"),systemImage:"folder") {
             ForEach(r.shelf.folders) { group in
                 Toggle(group.name,isOn:Binding(get:{ book.groups.contains(group.id) },set:{ _ in r.toggleFolder(group.id,book:book.id) }))
             }
             Divider()
-            Button("新建分组…") { r.form = .group(nil,assign:book.id) }
+            Button(tr("新建分组…")) { r.form = .group(nil,assign:book.id) }
         }
-        Button("重命名…",systemImage:"pencil") { r.form = .rename(book) }
+        Button(tr("重命名…"),systemImage:"pencil") { r.form = .rename(book) }
         if r.activeID == book.id {
             Divider()
-            Button("导出含标注的 PDF…",systemImage:"square.and.arrow.up") { r.export() }.disabled(r.locked)
+            Button(tr("导出含标注的 PDF…"),systemImage:"square.and.arrow.up") { r.export() }.disabled(r.locked)
         }
         Divider()
-        Button("从文库移除…",systemImage:"trash",role:.destructive) { r.removal = .book(book) }
+        Button(tr("从文库移除…"),systemImage:"trash",role:.destructive) { r.removal = .book(book) }
     }
 }
 struct FilterRow: View {
@@ -134,36 +134,37 @@ struct LibraryPane: View {
         VStack(spacing:0) {
             HStack(spacing:10) {
                 Image(nsImage:NSApp.applicationIconImage).resizable().frame(width:45,height:45)
-                Text("纸间").font(.system(size:21,weight:.semibold))
+                Text(applicationName).font(.system(size:21,weight:.semibold))
                 Spacer()
             }.padding(.horizontal,17).padding(.top,60).padding(.bottom,28)
             ScrollView {
                 VStack(spacing:3) {
-                    FilterRow(r:r,filter:.all,name:"全部文档",icon:"books.vertical")
-                    FilterRow(r:r,filter:.starred,name:"星标文档",icon:"star")
+                    FilterRow(r:r,filter:.all,name:tr("全部文档"),icon:"books.vertical")
+                    FilterRow(r:r,filter:.starred,name:tr("星标文档"),icon:"star")
                     Rule().padding(.horizontal,10).padding(.vertical,15)
                     HStack {
-                        PanelLabel("分组")
+                        PanelLabel(tr("分组"))
                         Spacer()
-                        Glyph("plus","新建分组  ⇧⌘N",size:13) { r.form = .group(nil) }
+                        Glyph("plus",tr("新建分组  ⇧⌘N"),size:13) { r.form = .group(nil) }
                     }.padding(.leading,12).padding(.trailing,3)
                     ForEach(r.shelf.folders) { g in
                         FilterRow(r:r,filter:.group(g.id),name:g.name,icon:"folder.fill",color:g.shade)
                             .contextMenu {
-                                Button("编辑分组…") { r.form = .group(g) }
-                                Button("删除分组…",role:.destructive) { r.removal = .group(g) }
+                                Button(tr("编辑分组…")) { r.form = .group(g) }
+                                Button(tr("删除分组…"),role:.destructive) { r.removal = .group(g) }
                             }
                     }
                 }
             }.padding(.horizontal,13)
+            LanguageMenu(r:r)
             Button { r.assistant.setting = true } label: {
                 HStack(spacing:10) {
                     Image(systemName:"slider.horizontal.3").font(.system(size:15))
-                    Text("AI 模型设置").fontWeight(.medium)
+                    Text(tr("AI 模型设置")).fontWeight(.medium)
                     Spacer()
                     Text("⌘,").foregroundStyle(Color.muted)
                 }.frame(height:36).foregroundStyle(Color.pine).padding(.horizontal,12).contentShape(Rectangle())
-            }.buttonStyle(.plain).padding(14)
+            }.buttonStyle(.plain).padding(.horizontal,14).padding(.bottom,14)
         }.frame(width:222).background(Color(0xF4F6F3))
     }
 }

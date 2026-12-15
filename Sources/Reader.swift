@@ -6,6 +6,14 @@ final class Reader: NSObject, ObservableObject, PDFDocumentDelegate {
     let storage: Storage
     let assistant: Assistant
     @Published var home = true
+    @Published private(set) var language = InterfaceLanguage.current
+    var refreshMenus: (() -> Void)?
+    func setLanguage(_ language: InterfaceLanguage) {
+        guard language != self.language else { return }
+        UserDefaults.standard.set(language.rawValue, forKey:InterfaceLanguage.key)
+        self.language = language
+        refreshMenus?()
+    }
     @Published var panel: SidePanel = .ask
     @Published var selectedText = ""
     @Published var sideWidth: CGFloat = 338
@@ -90,7 +98,7 @@ final class Reader: NSObject, ObservableObject, PDFDocumentDelegate {
             ready = true
             if let id = shelf.current ?? shelf.books.first?.id { open(id,show:false) }
         } catch {
-            notice = Notice(message:"文库无法读取，已停止写入以保护数据。\n" + error.localizedDescription)
+            notice = Notice(message:tr("文库无法读取，已停止写入以保护数据。\n") + error.localizedDescription)
         }
     }
     func update(_ id: UUID?, _ edit:(inout Book)->Void) {
@@ -100,7 +108,7 @@ final class Reader: NSObject, ObservableObject, PDFDocumentDelegate {
         guard ready else { return false }
         saveJob?.cancel()
         do { try storage.save(shelf); return true }
-        catch { notice = Notice(message:"文库未能保存。\n" + error.localizedDescription); return false }
+        catch { notice = Notice(message:tr("文库未能保存。\n") + error.localizedDescription); return false }
     }
     func saveLater() {
         saveJob?.cancel()
@@ -137,10 +145,10 @@ final class Reader: NSObject, ObservableObject, PDFDocumentDelegate {
     func open(_ id: UUID, password: String? = nil, show: Bool = true) {
         guard let next = shelf.books.first(where:{$0.id==id}) else { return }
         guard let d = PDFDocument(url:storage.url(id)) else {
-            notice = Notice(message:"无法读取《\(next.title)》。请确认文库副本存在且未损坏。"); return
+            notice = Notice(message:tr("无法读取《\(next.title)》。请确认文库副本存在且未损坏。","Cannot read “\(next.title)”. The library copy may be missing or damaged.")); return
         }
         if let password, d.isLocked, !d.unlock(withPassword:password) {
-            notice = Notice(message:"密码不正确，请重新输入。"); return
+            notice = Notice(message:tr("密码不正确，请重新输入。")); return
         }
         remember()
         assistant.useDocument(id)
@@ -330,7 +338,7 @@ final class Reader: NSObject, ObservableObject, PDFDocumentDelegate {
         assistant.cancelScheduled()
         showPanel(.ask)
         assistant.scope = .selection
-        assistant.ask("请解释选文的含义、关键术语和公式。",scope:.selection,reader:self)
+        assistant.ask(tr("请解释选文的含义、关键术语和公式。"),scope:.selection,reader:self)
     }
     func mark(at e:NSEvent) -> Mark? {
         guard e.window === view.window, !home, !locked, let doc = pdf else { return nil }

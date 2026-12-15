@@ -64,7 +64,7 @@ extension Reader {
         }
         for id in obsolete {
             do { try FileManager.default.removeItem(at:storage.url(id)) }
-            catch { notice = Notice(message:"已移出文库，副本未能从磁盘移除。\n" + error.localizedDescription) }
+            catch { notice = Notice(message:tr("已移出文库，副本未能从磁盘移除。\n") + error.localizedDescription) }
         }
     }
     func pickFiles() {
@@ -72,8 +72,8 @@ extension Reader {
         panel.allowedContentTypes = [.pdf]
         panel.allowsMultipleSelection = true
         panel.canChooseDirectories = false
-        panel.prompt = "导入"
-        panel.message = "PDF 将拷贝到纸间文库，原件保持不变。"
+        panel.prompt = tr("导入")
+        panel.message = tr("PDF 将拷贝到文库，原件保持不变。")
         if panel.runModal() == .OK { accept(panel.urls) }
     }
     func accept(_ urls: [URL], to folder: UUID? = nil) {
@@ -123,11 +123,11 @@ extension Reader {
         guard let doc = pdf, !locked, let active else { return }
         let panel = NSSavePanel()
         panel.allowedContentTypes = [.pdf]
-        panel.nameFieldStringValue = active.title + "（含标注）.pdf"
-        panel.prompt = "导出"
+        panel.nameFieldStringValue = active.title + tr("（含标注）.pdf")
+        panel.prompt = tr("导出")
         guard panel.runModal() == .OK, let url = panel.url else { return }
         guard !shelf.books.contains(where:{ storage.url($0.id).standardizedFileURL == url.standardizedFileURL }),
-              let data = doc.dataRepresentation() else { notice = Notice(message:"无法导出，请选择文库之外的位置并确认文件允许拷贝。"); return }
+              let data = doc.dataRepresentation() else { notice = Notice(message:tr("无法导出，请选择文库之外的位置并确认文件允许拷贝。")); return }
         do { try data.write(to:url,options:.atomic) }
         catch { notice = Notice(message:error.localizedDescription) }
     }

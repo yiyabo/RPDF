@@ -19,7 +19,7 @@ extension Color {
 }
 enum Tint: Int, CaseIterable, Codable {
     case honey, jade, sky, rose, lilac
-    var label: String { ["杏黄","薄荷","晴蓝","珊瑚","丁香"][rawValue] }
+    var label: String { [tr("杏黄"),tr("薄荷"),tr("晴蓝"),tr("珊瑚"),tr("丁香")][rawValue] }
     var dot: Color { Color([0xF3CA54,0x79C8A4,0x83B8ED,0xF19C92,0xB4A0E2][rawValue]) }
     var marker: NSColor { NSColor(rgb: [0xFFE279,0x92E2BA,0xA2D1FF,0xFFAFA9,0xCFB8FF][rawValue]).withAlphaComponent(0.68) }
 }
@@ -36,8 +36,8 @@ struct Mark: Codable, Identifiable {
     var tint: Tint
     var isPageNote: Bool { lines.isEmpty }
     var removalLabel: String {
-        if isPageNote { return "删除批注" }
-        return lines.count > 1 ? "移除本次高亮（共 \(lines.count) 行）" : "移除高亮"
+        if isPageNote { return tr("删除批注") }
+        return lines.count > 1 ? tr("移除本次高亮（共 \(lines.count) 行）","Remove highlight (\(lines.count) lines)") : tr("移除高亮")
     }
     static func make(_ selection: PDFSelection, in doc: PDFDocument, tint: Tint) -> Mark? {
         var boxes: [LineBox] = []
@@ -67,7 +67,7 @@ struct Mark: Codable, Identifiable {
                 }
             }
             a.color = tint.marker
-            a.userName = "纸间"
+            a.userName = applicationName
             if !text.isEmpty && attached.isEmpty { a.contents = text }
             if kind == .text { a.iconType = .comment }
             page.addAnnotation(a)
@@ -148,19 +148,19 @@ enum Removal: Identifiable {
     var id: String { title }
     var title: String {
         switch self {
-        case .book(let b): return "移除《\(b.title)》？"
-        case .group(let g): return "删除分组“\(g.name)”？"
-        case .mark(let m): return m.removalLabel + "？"
-        case .samples: return "移除所有示例文档？"
+        case .book(let b): return tr("移除《\(b.title)》？","Remove “\(b.title)”?")
+        case .group(let g): return tr("删除分组“\(g.name)”？","Delete group “\(g.name)”?")
+        case .mark(let m): return m.removalLabel + tr("？","?")
+        case .samples: return tr("移除所有示例文档？")
         }
     }
     var detail: String {
         switch self {
-        case .book,.samples: return "将移除文库中的副本和对应标注。原始 PDF 不受影响。"
-        case .group: return "分组内的文档和标注会保留在“全部文档”中。"
+        case .book,.samples: return tr("将移除文库中的副本和对应标注。原始 PDF 不受影响。")
+        case .group: return tr("分组内的文档和标注会保留在“全部文档”中。")
         case .mark(let m):
-            if m.isPageNote { return "将删除这条页面批注。" }
-            return m.text.isEmpty ? "只移除这一次划选的高亮，其他高亮会保留。" : "这次划选的高亮和附带的批注将一起移除。"
+            if m.isPageNote { return tr("将删除这条页面批注。") }
+            return m.text.isEmpty ? tr("只移除这一次划选的高亮，其他高亮会保留。") : tr("这次划选的高亮和附带的批注将一起移除。")
         }
     }
 }
@@ -184,17 +184,17 @@ final class Storage {
         if fm.fileExists(atPath:index.path) {
             return try JSONDecoder().decode(Shelf.self,from:Data(contentsOf:index))
         }
-        var shelf = Shelf(folders:[Grouping(name:"论文",color:0),Grouping(name:"随笔",color:1)])
-        for (file,name,group) in [("Hills","山的另一种时间",1),("Space","留白与阅读节奏",0),("Sea","潮汐来信",1)] {
+        var shelf = Shelf(folders:[Grouping(name:tr("论文"),color:0),Grouping(name:tr("随笔"),color:1)])
+        for (file,name,group) in [("Hills",tr("山的另一种时间","Another Measure of Time"),1),("Space",tr("留白与阅读节奏","White Space and Reading"),0),("Sea",tr("潮汐来信","Letters from the Shore"),1)] {
             guard let u = Bundle.main.url(forResource:file,withExtension:"pdf"),
                   let doc = PDFDocument(url:u) else { continue }
             var b = Book(title:name,pages:doc.pageCount,groups:[shelf.folders[group].id],sample:true)
             try fm.copyItem(at:u,to:url(b.id))
             if file=="Hills" {
                 for (phrase,comment,tint) in [
-                    ("在山里，时间有两种走法。","手表记下的是刻度，雾散开的速度却要等一等才能看见。",Tint.honey),
+                    ("在山里，时间有两种走法。",tr("手表记下的是刻度，雾散开的速度却要等一等才能看见。","A watch counts the seconds. To see the mist lift, you have to wait."),Tint.honey),
                     ("岩层把一次次短暂的变化，叠成了山的年轮。","",Tint.jade),
-                    ("水只带走了叶子，把那个漩涡留在原地。","下次去溪边，试着追踪一片叶子。",Tint.sky)] {
+                    ("水只带走了叶子，把那个漩涡留在原地。",tr("下次去溪边，试着追踪一片叶子。","Next time I visit the stream, I’ll follow a single leaf."),Tint.sky)] {
                     if let s = doc.findString(phrase,withOptions:[]).first, var m = Mark.make(s,in:doc,tint:tint) {
                         m.text = comment
                         b.marks.append(m)
@@ -211,7 +211,7 @@ final class Storage {
         let scope = file.startAccessingSecurityScopedResource()
         defer { if scope { file.stopAccessingSecurityScopedResource() } }
         guard file.isFileURL, let doc = PDFDocument(url:file), doc.isLocked || doc.pageCount > 0 else {
-            throw NSError(domain:"纸间",code:1,userInfo:[NSLocalizedDescriptionKey:"无法读取此 PDF，文件可能已损坏。"])
+            throw NSError(domain:applicationName,code:1,userInfo:[NSLocalizedDescriptionKey:tr("无法读取此 PDF，文件可能已损坏。")])
         }
         var book = Book(title:file.deletingPathExtension().lastPathComponent,pages:doc.isLocked ? 0 : doc.pageCount)
         book.origin = file.standardizedFileURL.path
