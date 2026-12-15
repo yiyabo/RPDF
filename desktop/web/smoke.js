@@ -1,74 +1,190 @@
 import { $, $$, pageLabel } from './ui.js';
-import { native,call,load } from './store.js';
-import { parse,exported,pageText } from './document.js';
+import { native, call, load } from './store.js';
+import { parse, exported, pageText } from './document.js';
 import { send } from './provider.js';
 
-const wait=ms=>new Promise(r=>setTimeout(r,ms));
-export async function smoke({library,reader,ai,write,drawHome,initLang}){
-  const checked=[];
-  const assert=(test,label)=>{if(!test)throw Error(label+' after '+checked.join(', '));checked.push(label);console.log('PASS',label)};
-  async function until(fn,label){
-    for(let i=0;i<220;i++){if(fn())return;await wait(65)}
-    throw Error('Timed out: '+label+'; '+($('#toast').textContent||'')+' '+($('#paper').innerText||'').slice(0,120))
-  }
-  const finish=report=>{
-    document.body.dataset.result=report;
-    if(native)call('smoke_status',{report})
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+export async function smoke({ library, reader, ai, write, drawHome, initLang }) {
+  const checked = [];
+  const assert = (test, label) => {
+    if (!test) throw Error(label + ' after ' + checked.join(', '));
+    checked.push(label);
+    console.log('PASS', label);
   };
-  try{
-    const hills=library.books.find(b=>b.pages===3);
-    assert(library.books.length===3 && hills,'three local PDFs');
-    initLang('zh');drawHome();assert($('#shelf h1').textContent==='全部文档','Chinese');
-    initLang('en');drawHome();assert($('#shelf h1').textContent==='All Documents','English');
+  async function until(fn, label) {
+    for (let i = 0; i < 220; i++) {
+      if (fn()) return;
+      await wait(65);
+    }
+    throw Error(
+      'Timed out: ' +
+        label +
+        '; ' +
+        ($('#toast').textContent || '') +
+        ' ' +
+        ($('#paper').innerText || '').slice(0, 120),
+    );
+  }
+  const finish = (report) => {
+    document.body.dataset.result = report;
+    if (native) call('smoke_status', { report });
+  };
+  try {
+    const hills = library.books.find((b) => b.pages === 3);
+    assert(library.books.length === 3 && hills, 'three local PDFs');
+    initLang('zh');
+    drawHome();
+    assert($('#shelf h1').textContent === '全部文档', 'Chinese');
+    initLang('en');
+    drawHome();
+    assert($('#shelf h1').textContent === 'All Documents', 'English');
     await reader.open(hills);
-    await until(()=>$('[data-page="1"][data-ready] .textLayer span'),'PDF rendering');
-    const p=reader.pages[0];
-    assert(p.el.querySelector('canvas').width>250,'page pixels');
-    const text=await pageText(reader.doc,1);
-    assert(text.includes('时间有两种走法'),'Chinese text extraction');
-    if(hills.marks.length){
-      assert(hills.marks[0].note==='RPDF smoke note' && library.groups.some(g=>g.name==='Smoke group'&&hills.groups.includes(g.id)),'persisted marks and groups after restart');
-      assert(hills.marks[0].lines.length>1,'persisted line geometry');
-      reader.remove(hills.marks[0]);$('#sheet form').requestSubmit();
-      await wait(150);assert(hills.marks.length===0,'remove entire annotation');
-      await write();finish('PASS restart: '+checked.join(', '));return
+    await until(() => $('[data-page="1"][data-ready] .textLayer span'), 'PDF rendering');
+    const p = reader.pages[0];
+    assert(p.el.querySelector('canvas').width > 250, 'page pixels');
+    const text = await pageText(reader.doc, 1);
+    assert(text.includes('时间有两种走法'), 'Chinese text extraction');
+    if (hills.marks.length) {
+      assert(
+        hills.marks[0].note === 'RPDF smoke note' &&
+          library.groups.some((g) => g.name === 'Smoke group' && hills.groups.includes(g.id)),
+        'persisted marks and groups after restart',
+      );
+      assert(hills.marks[0].lines.length > 1, 'persisted line geometry');
+      reader.remove(hills.marks[0]);
+      $('#sheet form').requestSubmit();
+      await wait(150);
+      assert(hills.marks.length === 0, 'remove entire annotation');
+      await write();
+      finish('PASS restart: ' + checked.join(', '));
+      return;
     }
-    const spans=Array.from(p.el.querySelectorAll('.textLayer span')).filter(e=>e.firstChild?.nodeType===3);
-    const start=spans.find(x=>x.textContent.includes('时间有两种走法'));
-    const end=spans.find(x=>x.textContent.includes('鞋底'));
-    assert(start&&end,'live text layer');
-    const range=new Range();range.setStart(start.firstChild,0);range.setEnd(end.firstChild,end.textContent.length);
-    const s=window.getSelection();s.removeAllRanges();s.addRange(range);reader.offer();
-    assert(reader.selection?.lines.length>=2&&!$('#palette').hidden,'multi-line selection');
-    const quote=reader.selection.quote;
+    const spans = Array.from(p.el.querySelectorAll('.textLayer span')).filter(
+      (e) => e.firstChild?.nodeType === 3,
+    );
+    const start = spans.find((x) => x.textContent.includes('时间有两种走法'));
+    const end = spans.find((x) => x.textContent.includes('鞋底'));
+    assert(start && end, 'live text layer');
+    if (native) {
+      const url = await call('smoke_url');
+      ai.settings();
+      const f = $('#sheet form');
+      f.vendor.value = 'Custom';
+      f.vendor.dispatchEvent(new Event('change'));
+      f.url.value = url;
+      f.model.value = 'fixture';
+      f.requestSubmit();
+      await until(() => !$('#sheet').open && ai.ready, 'model settings');
+      reader.showTab('translate');
+      $('#lang').value = 'English';
+      $('#lang').dispatchEvent(new Event('change'));
+      $('#auto').click();
+      assert(ai.config.auto, 'opt-in auto translation');
+    }
+    const range = new Range();
+    range.setStart(start.firstChild, 0);
+    range.setEnd(end.firstChild, end.textContent.length);
+    const s = window.getSelection();
+    s.removeAllRanges();
+    s.addRange(range);
+    reader.offer();
+    assert(reader.selection?.lines.length >= 2 && !$('#palette').hidden, 'multi-line selection');
+    const quote = reader.selection.quote;
+    if (native) {
+      await until(() => ai.translation?.done, 'inline response');
+      const card = $('#floating'),
+        bar = $('#palette');
+      assert(card.textContent.includes('In the mountains') && !card.hidden, 'inline translation text');
+      const before = bar.getBoundingClientRect().top;
+      $('#scroll').scrollTop += 120;
+      await until(
+        () => Math.abs(before - bar.getBoundingClientRect().top) > 50,
+        'selection follows scrolling',
+      );
+      const box = range.getBoundingClientRect();
+      const visibleAndClear = (el) => {
+        const b = el.getBoundingClientRect();
+        return (
+          !el.hidden &&
+          b.height > 0 &&
+          (b.bottom <= box.top + 1 ||
+            b.top >= box.bottom - 1 ||
+            b.right <= box.left ||
+            b.left >= box.right)
+        );
+      };
+      assert(
+        visibleAndClear(card) && visibleAndClear(bar),
+        'translation and toolbar clear of selection after scrolling',
+      );
+      $('#auto').click();
+    }
     $('#palette [data-color="1"]').click();
-    assert(hills.marks.length===1&&hills.marks[0].quote===quote,'single grouped highlight');
-    reader.edit(hills.marks[0]);$('#sheet textarea').value='RPDF smoke note';$('#sheet form').requestSubmit();
+    assert(hills.marks.length === 1 && hills.marks[0].quote === quote, 'single grouped highlight');
+    reader.edit(hills.marks[0]);
+    $('#sheet textarea').value = 'RPDF smoke note';
+    $('#sheet form').requestSubmit();
     await wait(150);
-    assert(hills.marks[0].note==='RPDF smoke note','annotation editor');
-    const out=await exported(hills,reader.doc);
-    const copy=await parse(out),annots=await (await copy.getPage(1)).getAnnotations();
-    assert(annots.some(a=>a.subtype==='Highlight'&&a.contentsObj?.str==='RPDF smoke note'),'export and reopen annotated PDF');
+    assert(hills.marks[0].note === 'RPDF smoke note', 'annotation editor');
+    const out = await exported(hills, reader.doc);
+    const copy = await parse(out),
+      annots = await (await copy.getPage(1)).getAnnotations();
+    assert(
+      annots.some((a) => a.subtype === 'Highlight' && a.contentsObj?.str === 'RPDF smoke note'),
+      'export and reopen annotated PDF',
+    );
     await copy.loadingTask.destroy();
-    reader.go(2);await wait(180);assert(reader.page===2,'page navigation');
-    reader.toggleFocus();assert(!library.left&&!library.right,'focus mode');reader.toggleFocus();
-    reader.find();await reader.search('石头',reader.findID);assert(reader.findHits.length>=2,'document search');reader.closeSearch();
-    const html=window.renderMathText('Test \\(x^2\\) [Page 2] <img src=x>');
-    assert(html.includes('katex')&&html.includes('data-page="2"')&&!html.includes('<img'),'local math and references');
+    reader.go(2);
+    await wait(180);
+    assert(reader.page === 2, 'page navigation');
+    reader.toggleFocus();
+    assert(!library.left && !library.right, 'focus mode');
+    reader.toggleFocus();
+    reader.find();
+    await reader.search('石头', reader.findID);
+    assert(reader.findHits.length >= 2, 'document search');
+    reader.closeSearch();
+    const html = window.renderMathText('Test \\(x^2\\) [Page 2] <img src=x>');
+    assert(
+      html.includes('katex') && html.includes('data-page="2"') && !html.includes('<img'),
+      'local math and references',
+    );
     reader.home();
-    const g={id:'smoke',name:'Smoke group',color:1};library.groups.push(g);hills.groups.push(g.id);await write();
-    if(native){
-      assert(JSON.parse(await call('read_library')).books.find(b=>b.id===hills.id).marks.length===1,'native library write');
-      const url=await call('smoke_url');
-      if(url){
-        const profile={model:'fixture',auth:'none',url,stream:true};
-        const job={id:'smoke-chat'};
-        const resp=await send(profile,[{role:'user',content:'Test the local connection.'}],job);
-        assert(resp.includes('叶子'),'loopback streaming via native IPC');
-        const translated=await send({...profile,stream:false},[{role:'system',content:'学术译者'},{role:'user',content:'鞋底沾满了松针'}],{id:'smoke-translate'});
-        assert(translated.includes('Pine needles'),'loopback JSON translation')
-      }else throw Error('Missing fixture URL')
+    const g = { id: 'smoke', name: 'Smoke group', color: 1 };
+    library.groups.push(g);
+    hills.groups.push(g.id);
+    await write();
+    if (native) {
+      assert(
+        JSON.parse(await call('read_library')).books.find((b) => b.id === hills.id).marks.length === 1,
+        'native library write',
+      );
+      const url = await call('smoke_url');
+      if (url) {
+        const profile = { model: 'fixture', auth: 'none', url, stream: true };
+        const job = { id: 'smoke-chat' };
+        const resp = await send(profile, [{ role: 'user', content: 'Test the local connection.' }], job);
+        assert(resp.includes('叶子'), 'loopback streaming via native IPC');
+        const translated = await send(
+          { ...profile, stream: false },
+          [
+            { role: 'system', content: '学术译者' },
+            { role: 'user', content: '鞋底沾满了松针' },
+          ],
+          { id: 'smoke-translate' },
+        );
+        assert(translated.includes('Pine needles'), 'loopback JSON translation');
+      } else throw Error('Missing fixture URL');
     }
-    finish('PASS interactive: '+checked.join(', '))
-  }catch(e){finish('FAIL '+String(e.message||e)+' '+String(e.stack).slice(0,1700)+' checks: '+checked.join(', '))}
+    finish('PASS interactive: ' + checked.join(', '));
+  } catch (e) {
+    finish(
+      'FAIL ' +
+        String(e.message || e) +
+        ' ' +
+        String(e.stack).slice(0, 1700) +
+        ' checks: ' +
+        checked.join(', '),
+    );
+  }
 }

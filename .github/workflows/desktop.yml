@@ -5,6 +5,7 @@ on:
     paths:
       - 'desktop/**'
       - 'Resources/**'
+      - 'Tools/Mock.mjs'
       - '.github/workflows/desktop.yml'
   workflow_dispatch:
 permissions:
@@ -34,7 +35,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libdbus-1-dev libssl-dev libgtk-3-dev xvfb xauth dbus-x11 fonts-noto-cjk
+          sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libdbus-1-dev libssl-dev libgtk-3-dev xvfb xauth dbus-x11 fonts-noto-cjk python3-pil
       - uses: actions/cache@v4
         with:
           path: |
@@ -67,7 +68,9 @@ jobs:
           cargo build --manifest-path native/Cargo.toml --release --locked
       - name: Windows installer and portable archive
         if: runner.os == 'Windows'
-        run: ./tools/windows.ps1
+        run: |
+          python -m pip install --only-binary=:all: "Pillow>=11.2.1,<15"
+          ./tools/windows.ps1
       - name: Debian package and Linux archive
         if: runner.os == 'Linux'
         run: bash tools/linux.sh
@@ -81,3 +84,4 @@ jobs:
             desktop/out/*.tar.gz
             desktop/out/*.zip
             desktop/out/*.exe
+            desktop/out/*.png

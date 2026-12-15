@@ -39,6 +39,13 @@ tar -C out -czf "$out/RPDF-2.6.0-preview.1-Linux-x64.tar.gz" RPDF
 if [[ "${GITHUB_ACTIONS:-}" == "true" ]]; then
     sudo apt-get install -y "./$deb"
     cmp /usr/bin/rpdf native/target/release/rpdf
-    dbus-run-session -- xvfb-run -a bash -ec 'rpdf & pid=$!; sleep 5; kill -0 "$pid"; kill "$pid"; echo "Installed RPDF process started"'
+    dbus-run-session -- xvfb-run -a -s "-screen 0 1280x850x24" bash -ec '
+      rpdf & pid=$!
+      sleep 6
+      kill -0 "$pid"
+      /usr/bin/python3 tools/window-check.py xvfb
+      kill "$pid"
+      echo "Installed RPDF process started"
+    '
     sudo dpkg --remove rpdf
 fi

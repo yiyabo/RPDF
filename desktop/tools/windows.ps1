@@ -20,6 +20,8 @@ if ($env:GITHUB_ACTIONS -eq 'true') {
     $app.Refresh()
     if ($app.HasExited -or $app.MainWindowHandle -eq 0) { throw 'Installed app did not open a window' }
     Write-Output "Installed RPDF window: $($app.MainWindowTitle)"
+    python tools/window-check.py "$($app.MainWindowHandle)"
+    if ($LASTEXITCODE -ne 0) { throw 'Window check failed' }
     $null = $app.CloseMainWindow()
     if (!$app.WaitForExit(12000)) { Stop-Process -Id $app.Id }
     Start-Process "$path\Uninstall.exe" -ArgumentList '/S' -Wait

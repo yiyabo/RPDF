@@ -5,7 +5,7 @@ const server=http.createServer(async(req,res)=>{
     for await (const chunk of req)data+=chunk;
     const body=JSON.parse(data);
     const prompt=body.messages.at(-1).content, system=body.messages[0].content;
-    const translating=system.includes("学术译者");
+    const translating=system.includes("学术译者") || system.startsWith("Translate the supplied passage into ");
     if (req.url!=="/v1/chat/completions" || body.model!=="fixture") {res.writeHead(404);res.end();return}
     if (prompt==="deny") {res.writeHead(401);res.end();return}
     if (translating && (body.messages.length!==2 || (!prompt.startsWith("For a fixed") && !prompt.startsWith("在山里") && !["沿着其中一条细线","鞋底沾满了松针","半山有一座只剩下石基的亭子"].includes(prompt)))) {
