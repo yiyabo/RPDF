@@ -1,0 +1,59 @@
+{
+  "version": "tinytex-2026.12.04-r1",
+  "release": "https://github.com/rstudio/tinytex-releases/releases/download/v2026.12.04/",
+  "mirrors": [
+    "https://ftp.math.utah.edu/pub/tex/historic/systems/texlive/2025/tlnet-final/archive/",
+    "https://ftp.tu-chemnitz.de/pub/tug/historic/systems/texlive/2025/tlnet-final/archive/",
+    "https://mirrors.tuna.tsinghua.edu.cn/tex-historic-archive/systems/texlive/2025/tlnet-final/archive/"
+  ],
+  "platforms": {
+    "macos": {
+      "file": "TinyTeX-1-darwin-v2026.12.04.tar.xz",
+      "size": 67276728,
+      "sha256": "e2e921e6f5af4a49ff326c7082f82657228dda3fe6294187ee0177b88824b268"
+    },
+    "windows": {
+      "file": "TinyTeX-1-windows-v2026.12.04.exe",
+      "size": 73775585,
+      "sha256": "2b2293bfbdf03557b5a680f32a6aaee7f35ec9653a776c4e215522b83155e8c0",
+      "offset": 193024
+    },
+    "linux": {
+      "file": "TinyTeX-1-linux-x86_64-v2026.12.04.tar.xz",
+      "size": 54004140,
+      "sha256": "13d4d59352f1a16c93bc982ac5c6d23f4b6b8f3c9b3f6399d7a75f28c0ead03f"
+    }
+  },
+  "packages": [
+    {
+      "file": "ctex.tar.xz",
+      "size": 130996,
+      "sha256": "d2e2d951997f1db32b01e803515987a921a6f24a6326d795c42671e6a7444ac4"
+    },
+    {
+      "file": "fancyhdr.tar.xz",
+      "size": 8412,
+      "sha256": "9dab3331ad37957d02875715bec27aed5fc19d3778a73600f630ec28169b950a"
+    },
+    {
+      "file": "fandol.tar.xz",
+      "size": 21582588,
+      "sha256": "0b71eebb1c9b9fbd1eb4281f8af3f6c1a556a394ba2b6eae69ed9bb76c5fa56a"
+    },
+    {
+      "file": "needspace.tar.xz",
+      "size": 956,
+      "sha256": "49858007eddb001bd1741b01660019fa03da5f75ef8346f9547f450127ca12be"
+    },
+    {
+      "file": "tex-gyre.tar.xz",
+      "size": 7748428,
+      "sha256": "dfb4f55c4b02993003777a48663987bd102a3c5a2913172571e05fe2eb18407d"
+    },
+    {
+      "file": "xecjk.tar.xz",
+      "size": 221864,
+      "sha256": "399ca8e7c838a3ca781bdc549381f114bbfdfca5a50d08413553c6a9633c3413"
+    }
+  ]
+}

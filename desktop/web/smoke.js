@@ -55,6 +55,7 @@ export async function smoke({ library, reader, ai, write, drawHome, initLang }) 
       assert(hills.marks[0].lines.length > 1, 'persisted line geometry');
       if (native) {
         await ai.full.show();
+        assert(ai.full.engine?.ready && !ai.full.installing, 'XeLaTeX ready on restart');
         assert(
           ai.full.state?.pages.length === 3 &&
             ai.full.state?.map?.starts.length === 3 &&
@@ -174,6 +175,25 @@ export async function smoke({ library, reader, ai, write, drawHome, initLang }) 
       reader.showTab('translate');
       $('[data-full]').click();
       await until(() => job.state && !job.state.pages.length, 'open full translation');
+      await until(() => job.engine && !job.probing, 'engine check');
+      if (!job.engine.ready) {
+        assert(
+          !job.installing && !job.engine.detected && job.engine.bytes > 0,
+          'first use requires consent',
+        );
+        $('#full-dialog [data-act=later-tex]').click();
+        assert(!job.installing && job.deferred, 'can postpone setup');
+        $('#full-dialog [data-act=install-tex]').click();
+        assert(
+          job.installing && $('#full-dialog [data-act=start]').disabled,
+          'install without sending PDF',
+        );
+        for (let i = 0; i < 6000 && job.installing; i++) await wait(100);
+        assert(
+          job.engine.ready && job.engine.managed && job.progress.done > 0,
+          'private XeLaTeX install ' + job.setupError,
+        );
+      }
       assert(job.state.compiler && $('#full-dialog').open, 'XeLaTeX available');
       $('#full-language').value = '简体中文';
       $('#full-language').dispatchEvent(new Event('change'));

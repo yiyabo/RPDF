@@ -22,7 +22,7 @@ StartupNotify=true
 ENTRY
 cat > "$pkg/DEBIAN/control" <<'CONTROL'
 Package: rpdf
-Version: 2.6.0
+Version: 2.6.1
 Section: office
 Priority: optional
 Architecture: amd64
@@ -33,10 +33,10 @@ Suggests: texlive-xetex, texlive-lang-chinese, texlive-latex-extra, texlive-font
 Homepage: https://github.com/yiyabo/RPDF
 Description: Bilingual PDF reader with annotations and optional AI
 CONTROL
-deb="$out/RPDF-2.6.0-Linux-amd64.deb"
+deb="$out/RPDF-2.6.1-Linux-amd64.deb"
 dpkg-deb --root-owner-group --build "$pkg" "$deb"
 cp -p native/target/release/rpdf ../LICENSE dist/notices.txt out/RPDF/
-tar -C out -czf "$out/RPDF-2.6.0-Linux-x64.tar.gz" RPDF
+tar -C out -czf "$out/RPDF-2.6.1-Linux-x64.tar.gz" RPDF
 if [[ "${GITHUB_ACTIONS:-}" == "true" ]]; then
     sudo apt-get install -y "./$deb"
     cmp /usr/bin/rpdf native/target/release/rpdf

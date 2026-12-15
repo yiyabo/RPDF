@@ -6,6 +6,7 @@ mod edition;
 mod library;
 mod model;
 mod tex;
+mod typesetter;
 #[cfg(not(test))]
 use library::*;
 #[cfg(not(test))]
@@ -52,6 +53,7 @@ fn main() {
         }
     }));
     builder
+        .manage(typesetter::Installer::default())
         .manage(Sessions::default())
         .setup(|app| {
             #[cfg(feature = "smoke")]
@@ -65,6 +67,9 @@ fn main() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            typesetter::typesetter_status,
+            typesetter::install_typesetter,
+            typesetter::cancel_typesetter,
             edition::edition_status,
             edition::save_translation_page,
             edition::compile_edition,

@@ -1495,6 +1495,36 @@ summary {
   color: var(--green);
   font-weight: 600;
 }
+.tex-setup:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--green);
+}
+.tex-setup div {
+  flex: 1;
+}
+.tex-setup small {
+  display: block;
+  color: var(--muted);
+  margin-top: 4px;
+}
+.tex-setup button {
+  padding: 8px 10px;
+  white-space: nowrap;
+}
+.tex-setup svg {
+  width: 16px;
+  height: 16px;
+}
+.tex-setup progress {
+  display: block;
+  width: 100%;
+  height: 6px;
+  accent-color: var(--green);
+  margin-top: 7px;
+}
 .progress-panel {
   padding: 15px;
   background: #edf4ef;

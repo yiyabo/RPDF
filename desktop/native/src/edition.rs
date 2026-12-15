@@ -83,7 +83,11 @@ pub struct Status {
     compiler: bool,
     text: bool,
 }
-fn engine() -> Option<PathBuf> {
+pub(crate) fn system_engine() -> Option<PathBuf> {
+    #[cfg(feature = "smoke")]
+    if env::var_os("RPDF_TEST_CLEAN_TEX").is_some() {
+        return None;
+    }
     let name = if cfg!(windows) {
         "xelatex.exe"
     } else {
@@ -152,7 +156,9 @@ pub fn edition_status(db: State<Library>, spec: Edition) -> Result<Status> {
     Ok(Status {
         pages,
         map,
-        compiler: engine().is_some(),
+        compiler: crate::typesetter::managed(&db.root)
+            .or_else(system_engine)
+            .is_some(),
         text: root.join("Translation.txt").is_file(),
     })
 }
@@ -270,16 +276,10 @@ fn assemble(root: &Path, job: &Path, spec: &Edition, formulas: bool) -> Result<M
     Ok(map)
 }
 
-fn compile(job: &Path, exe: &Path, map: &mut Map, total: u32) -> Result<()> {
+fn launch(job: &Path, exe: &Path, args: &[&str], managed: Option<&Path>) -> Result<()> {
     let mut cmd = Command::new(exe);
     cmd.current_dir(job)
-        .args([
-            "-no-shell-escape",
-            "-interaction=nonstopmode",
-            "-halt-on-error",
-            "-file-line-error",
-            "Translation.tex",
-        ])
+        .args(args)
         .env_clear()
         .env("openin_any", "p")
         .env("openout_any", "p")
@@ -308,6 +308,22 @@ fn compile(job: &Path, exe: &Path, map: &mut Map, total: u32) -> Result<()> {
     ] {
         if let Some(v) = env::var_os(name) {
             cmd.env(name, v);
+        }
+    }
+    if let Some(root) = managed {
+        let bin = exe.parent().ok_or("NO_TEX")?;
+        let path = env::var_os("PATH").unwrap_or_default();
+        cmd.env(
+            "PATH",
+            env::join_paths(std::iter::once(bin.to_owned()).chain(env::split_paths(&path)))
+                .map_err(|_| "NO_TEX")?,
+        );
+        for (name, dir) in [
+            ("TEXMFHOME", root.join("addons")),
+            ("TEXMFVAR", job.join("var")),
+            ("TEXMFCONFIG", job.join("config")),
+        ] {
+            cmd.env(name, dir.to_string_lossy().replace('\\', "/"));
         }
     }
     #[cfg(windows)]
@@ -339,6 +355,38 @@ fn compile(job: &Path, exe: &Path, map: &mut Map, total: u32) -> Result<()> {
         }
         thread::sleep(Duration::from_millis(90));
     }
+    Ok(())
+}
+
+// A separate PDF driver avoids shell parsing of machine-specific install paths.
+fn compile(job: &Path, exe: &Path, map: &mut Map, total: u32, managed: bool) -> Result<()> {
+    let mut args = vec![
+        "-no-shell-escape",
+        "-interaction=nonstopmode",
+        "-halt-on-error",
+        "-file-line-error",
+    ];
+    let tree = if managed {
+        args.push("-no-pdf");
+        Some(exe.ancestors().nth(3).ok_or("NO_TEX")?)
+    } else {
+        None
+    };
+    args.push("Translation.tex");
+    launch(job, exe, &args, tree)?;
+    if managed {
+        let driver = exe.with_file_name(if cfg!(windows) {
+            "xdvipdfmx.exe"
+        } else {
+            "xdvipdfmx"
+        });
+        launch(
+            job,
+            &driver,
+            &["-q", "-E", "-o", "Translation.pdf", "Translation.xdv"],
+            tree,
+        )?;
+    }
     let log = fs::read(job.join("Translation.log")).map_err(io)?;
     let mut n = 0;
     for line in String::from_utf8_lossy(&log).lines() {
@@ -368,19 +416,48 @@ fn compile(job: &Path, exe: &Path, map: &mut Map, total: u32) -> Result<()> {
     Ok(())
 }
 
-fn build(root: &Path, spec: &Edition) -> Result<Map> {
+pub(crate) fn probe(exe: &Path, managed: bool) -> Result<()> {
+    let tmp = tempfile::tempdir().map_err(io)?;
+    let doc = tex::preamble("简体中文")
+        + r"
+\Source{1}
+\RHead{排版测试}
+\RBody{中文与 English}
+\RFormula{\frac{a}{b}=x}{1}
+\end{document}
+";
+    fs::write(tmp.path().join("Translation.tex"), doc).map_err(io)?;
+    let mut map = Map {
+        starts: vec![],
+        review: BTreeSet::new(),
+        figures: 0,
+        equations: 1,
+    };
+    compile(tmp.path(), exe, &mut map, 1, managed)?;
+    if !map.review.is_empty()
+        || !fs::read(tmp.path().join("Translation.pdf"))
+            .map_err(io)?
+            .starts_with(b"%PDF-")
+    {
+        return Err("TEX_PROBE".into());
+    }
+    Ok(())
+}
+
+fn build(root: &Path, spec: &Edition, private: Option<PathBuf>) -> Result<Map> {
     let work = tempfile::Builder::new()
         .prefix("typeset-")
         .tempdir_in(root)
         .map_err(io)?;
     let mut map = assemble(root, work.path(), spec, true)?;
-    let exe = engine().ok_or("NO_TEX")?;
-    if let Err(error) = compile(work.path(), &exe, &mut map, spec.pages) {
+    let managed = private.is_some();
+    let exe = private.or_else(system_engine).ok_or("NO_TEX")?;
+    if let Err(error) = compile(work.path(), &exe, &mut map, spec.pages, managed) {
         if error != "TEX_FAILED" {
             return Err(error);
         }
         map = assemble(root, work.path(), spec, false)?;
-        compile(work.path(), &exe, &mut map, spec.pages)?;
+        compile(work.path(), &exe, &mut map, spec.pages, managed)?;
     }
     fs::write(work.path().join("map.json"), encode(&map)?).map_err(io)?;
     let dest = root.join("edition");
@@ -403,7 +480,8 @@ fn build(root: &Path, spec: &Edition) -> Result<Map> {
 #[tauri::command]
 pub async fn compile_edition(db: State<'_, Library>, spec: Edition) -> Result<Map> {
     let dir = spec.path(&db)?;
-    tauri::async_runtime::spawn_blocking(move || build(&dir, &spec))
+    let private = crate::typesetter::managed(&db.root);
+    tauri::async_runtime::spawn_blocking(move || build(&dir, &spec, private))
         .await
         .map_err(|_| "TEX_FAILED")?
 }

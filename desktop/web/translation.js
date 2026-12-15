@@ -27,8 +27,8 @@ export function describe(error) {
   return (
     {
       NO_TEX: t(
-        '未找到 XeLaTeX。可以导出文字，安装 TeX Live 后再排版。',
-        'XeLaTeX not found. Export the text or install TeX Live and rebuild.',
+        '译文已保留。安装排版组件后点「仅重新排版」即可。',
+        'Text saved. Install the typesetter, then choose Rebuild.',
       ),
       TEX_FAILED: t(
         '排版失败。请检查 XeLaTeX 宏包和字体。译文已保留。',
@@ -82,10 +82,6 @@ export class DocumentTranslation {
   async show() {
     const ai = this.ai;
     if (!this.busy) {
-      if (!ai.profile) {
-        ai.settings();
-        return;
-      }
       if (!ai.reader.active) return;
       this.book = ai.reader.book;
       this.first = ai.reader.page;
@@ -97,8 +93,8 @@ export class DocumentTranslation {
       this.spec = {
         id: this.book.id,
         pages: this.book.pages,
-        url: this.profile.url,
-        model: this.profile.model,
+        url: this.profile.url || '',
+        model: this.profile.model || '',
         mode: preferred?.mode || (vision ? 'vision' : 'text'),
         language: preferred?.language || ai.config.lang,
         terms: preferred?.terms || '',
@@ -107,7 +103,129 @@ export class DocumentTranslation {
       this.state = null;
     }
     this.mount();
-    if (!this.busy) await this.inspect();
+    if (!this.busy) await Promise.all([this.inspect(), this.checkEngine()]);
+  }
+  async checkEngine() {
+    if (this.installing || this.probing) return;
+    this.probing = true;
+    this.paint();
+    try {
+      this.engine = await call('typesetter_status');
+      if (this.engine.ready) this.setupError = '';
+    } catch {
+      this.engine = null;
+      this.setupError = t('无法检查排版组件。', 'Could not check the typesetter.');
+    } finally {
+      this.probing = false;
+      this.paint();
+    }
+  }
+  async install() {
+    if (this.busy || this.installing || this.probing) return;
+    this.installing = true;
+    this.deferred = false;
+    this.setupError = '';
+    this.message = '';
+    this.progress = { stage: 'download', done: 0, total: this.engine.bytes };
+    this.paint();
+    const events = new native.Channel();
+    events.onmessage = (update) => {
+      if (this.events !== events) return;
+      this.progress = update;
+      this.drawProgress();
+    };
+    this.events = events;
+    try {
+      await call('install_typesetter', { events });
+      this.engine = await call('typesetter_status');
+      if (!this.engine.ready) throw Error('TEX_PROBE');
+      if (this.book) await this.inspect();
+    } catch (e) {
+      const code = String(e.message || e).split(':')[0];
+      this.setupError =
+        {
+          INSTALL_CANCELLED: '',
+          TEX_DISK: t('无法写入文件，请检查磁盘空间和权限。', 'Check free space and write permissions.'),
+          TEX_DIGEST: t('文件校验失败，已中止安装。', 'Checksum mismatch. Installation stopped.'),
+          TEX_PROBE: t(
+            '试排失败，请重试或使用系统 TeX Live。',
+            'Test page failed. Retry or use system TeX Live.',
+          ),
+          TEX_ARCHIVE: t('解压失败，请检查磁盘空间。', 'Could not unpack. Check free disk space.'),
+        }[code] ??
+        t('下载失败，请检查网络后重试。', 'Download failed. Check your connection and retry.');
+    } finally {
+      this.events = null;
+      this.installing = false;
+      this.stopping = false;
+      this.paint();
+    }
+  }
+  drawProgress() {
+    const panel = $('#full-dialog .tex-setup');
+    const bar = panel?.querySelector('progress');
+    if (!bar) return;
+    const { stage, done, total } = this.progress;
+    const status = {
+      download: t('正在下载', 'Downloading'),
+      verify: t('校验文件', 'Verifying files'),
+      extract: t('正在安装', 'Installing'),
+      probe: t('验证中文与公式排版', 'Testing Chinese text and equations'),
+    }[stage];
+    bar.value = done / total;
+    panel.querySelector('strong').textContent = this.stopping
+      ? t('正在取消…', 'Cancelling…')
+      : status + ' · ' + Math.floor(bar.value * 100) + '%';
+  }
+  paintEngine() {
+    const panel = $('#full-dialog .tex-setup');
+    const e = this.engine;
+    panel.hidden = this.busy;
+    if (this.busy) return;
+    if (this.installing) {
+      panel.innerHTML =
+        '<div><strong></strong><progress max="1"></progress></div><button data-act="cancel-tex">' +
+        t('取消', 'Cancel') +
+        '</button>';
+      panel.querySelector('button').disabled = this.stopping;
+      this.drawProgress();
+    } else if (this.probing || (!e && !this.setupError)) {
+      panel.textContent = t('正在检查本机 XeLaTeX…', 'Checking local XeLaTeX…');
+    } else if (!e) {
+      panel.innerHTML =
+        esc(this.setupError) + '<button data-act="check-tex">' + t('重试', 'Retry') + '</button>';
+    } else if (e.ready) {
+      panel.innerHTML = icon('Check') + t('XeLaTeX 已就绪', 'XeLaTeX is ready');
+    } else if (!e.bytes) {
+      panel.textContent = t(
+        '此架构需自行安装 XeLaTeX。',
+        'Install XeLaTeX manually on this architecture.',
+      );
+    } else {
+      const title = e.detected
+        ? t('XeLaTeX 试排失败', 'XeLaTeX test failed')
+        : t('用 XeLaTeX 生成译文 PDF', 'Typeset PDFs with XeLaTeX');
+      panel.innerHTML =
+        '<div><strong>' +
+        (this.deferred ? t('仅保存文字', 'Save text only') : title) +
+        '</strong>' +
+        (this.deferred
+          ? ''
+          : '<small>' +
+            esc(
+              this.setupError ||
+                t('仅供 RPDF 使用，无需管理员权限。', 'Private to RPDF. No admin access needed.'),
+            ) +
+            '</small>') +
+        '</div>' +
+        (this.deferred ? '' : '<button data-act="later-tex">' + t('稍后', 'Later') + '</button>') +
+        '<button class="primary" data-act="install-tex">' +
+        icon('Download') +
+        (this.setupError ? t('重试', 'Retry') : t('一键安装', 'Install')) +
+        ' · ' +
+        Math.round(e.bytes / 1e6) +
+        ' MB</button>';
+    }
   }
   mount() {
     const el = $('#full-dialog');
@@ -140,7 +258,7 @@ export class DocumentTranslation {
       '<input id="full-terms" maxlength="1200" placeholder="' +
       t('可选，例如 attention = 注意力', 'Optional, e.g. attention = 注意力') +
       '"></label>' +
-      '<div class="progress-panel" aria-live="polite"></div><p class="full-scope"></p><p class="full-error" role="alert"></p></section><footer></footer>';
+      '<div class="tex-setup" aria-live="polite"></div><div class="progress-panel" aria-live="polite"></div><p class="full-scope"></p><p class="full-error" role="alert"></p></section><footer></footer>';
     $('#full-language').value = spec.language;
     $('#full-terms').value = spec.terms;
     $('#full-language').onchange = (e) => this.change('language', e.target.value);
@@ -154,6 +272,21 @@ export class DocumentTranslation {
       }
       const name = b.dataset.act;
       if (name === 'close') return el.close();
+      if (name === 'install-tex') return this.install();
+      if (name === 'check-tex') return this.checkEngine();
+      if (name === 'later-tex') {
+        this.deferred = true;
+        return this.paint();
+      }
+      if (name === 'cancel-tex') {
+        this.stopping = true;
+        this.paint();
+        return call('cancel_typesetter');
+      }
+      if (name === 'configure') {
+        el.close();
+        return this.ai.settings();
+      }
       if (name === 'pause') return this.stop();
       if (name === 'start') return this.start();
       b.disabled = true;
@@ -260,9 +393,12 @@ export class DocumentTranslation {
       '</div>';
     const data =
       spec.mode === 'vision' ? t('原页图像和文字', 'page images and text') : t('每页文字', 'page text');
-    const provider = spec.model + ' · ' + new URL(spec.url).host;
-    el.querySelector('.full-scope').textContent =
-      (all
+    this.paintEngine();
+    const provider = spec.url ? spec.model + ' · ' + new URL(spec.url).host : '';
+    const configure = !all && !this.ai.ready;
+    el.querySelector('.full-scope').textContent = configure
+      ? t('请先设置翻译模型和 API 密钥。', 'Set up your model and API key to translate.')
+      : all
         ? t(
             '译文已保存在本机。重新排版不会调用模型。',
             'Saved locally. Rebuilding makes no API requests.',
@@ -274,7 +410,7 @@ export class DocumentTranslation {
               ' and glossary to ' +
               provider +
               '. API charges apply. Completed pages are skipped.',
-          )) + (state && !state.compiler ? ' ' + describe('NO_TEX') : '');
+          );
     const error = el.querySelector('.full-error');
     error.hidden = !this.message;
     error.textContent = this.message;
@@ -287,21 +423,25 @@ export class DocumentTranslation {
       : (state?.text ? button('text', t('导出文字', 'Text')) : '') +
         (ready ? button('tex', 'LaTeX') : '') +
         '<i></i>' +
-        (state
-          ? button(
-              'start',
-              all
-                ? t('仅重新排版', 'Rebuild')
-                : count
-                  ? t('继续翻译', 'Resume')
-                  : t('开始翻译', 'Translate'),
-              !ready,
-            )
-          : '') +
+        (configure
+          ? button('configure', t('设置模型', 'Set up model'), true)
+          : state
+            ? button(
+                'start',
+                all
+                  ? t('仅重新排版', 'Rebuild')
+                  : count
+                    ? t('继续翻译', 'Resume')
+                    : t('开始翻译', 'Translate'),
+                !ready,
+              )
+            : '') +
         (ready
           ? button('translation', t('看译文', 'Translation')) +
             button('parallel', t('双语对照', 'Side by side'), true)
           : '');
+    const start = el.querySelector('[data-act=start]');
+    if (start) start.disabled = !!(this.installing || this.probing || (!this.engine?.ready && all));
     for (const node of document.querySelectorAll('[data-full-label]'))
       node.textContent = busy ? label + ' ' + count + '/' + spec.pages : t('全文翻译', 'Translate PDF');
     document.querySelector('[data-act=full-translation]')?.classList.toggle('on', busy);
@@ -404,7 +544,7 @@ export class DocumentTranslation {
     }
   }
   start() {
-    if (this.busy || !this.state) return;
+    if (this.busy || this.installing || this.probing || !this.state) return;
     this.finished = this.run();
     return this.finished;
   }
