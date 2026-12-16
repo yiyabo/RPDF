@@ -92,6 +92,10 @@ final class Reader: NSObject, ObservableObject, PDFDocumentDelegate {
         nc.addObserver(self,selector:#selector(onPage),name:.PDFViewPageChanged,object:view)
         mouseMonitor = NSEvent.addLocalMonitorForEvents(matching:[.leftMouseDown,.leftMouseUp]) { [weak self] event in
             self?.trackClick(event)
+            // PDFKit can deliver its final selection change just before mouse-up.
+            if let self, event.type == .leftMouseUp, event.window === self.view.window, self.selectionJob != nil {
+                self.scheduleSelection(after:0.012)
+            }
             return event
         }
         do {
@@ -283,7 +287,7 @@ final class Reader: NSObject, ObservableObject, PDFDocumentDelegate {
         return s
     }
     func clearSelection() {
-        selectionJob?.cancel()
+        selectionJob?.cancel(); selectionJob = nil
         selectionAnchor = nil
         hideInline()
         selectedText = ""
@@ -291,18 +295,24 @@ final class Reader: NSObject, ObservableObject, PDFDocumentDelegate {
         view.clearSelection()
     }
     @objc func onSelection() {
-        selectionJob?.cancel()
+        selectionJob?.cancel(); selectionJob = nil
         selectionAnchor = nil
         hideInline()
         if selection == nil && !selectedText.isEmpty { selectedText = "" }
         if palette != nil { palette = nil }
-        guard !restoring, !locked else { return }
+        guard !restoring, !locked, view.currentSelection != nil else { return }
+        scheduleSelection(after:0.035)
+    }
+    private func scheduleSelection(after delay:TimeInterval) {
+        selectionJob?.cancel()
         let job = DispatchWorkItem { [weak self] in self?.offerSelection() }
         selectionJob = job
-        DispatchQueue.main.asyncAfter(deadline:.now()+0.14,execute:job)
+        DispatchQueue.main.asyncAfter(deadline:.now()+delay,execute:job)
     }
     func offerSelection() {
-        if NSEvent.pressedMouseButtons & 1 != 0 { onSelection(); return }
+        selectionJob = nil
+        guard !restoring, !locked else { return }
+        if NSEvent.pressedMouseButtons & 1 != 0 { scheduleSelection(after:0.06); return }
         guard !home, form == nil, !assistant.setting, let s = selection, let p = s.pages.last, p.document === pdf else { return }
         if annotating { highlight(tint); return }
         selectedText = s.string?.clean ?? ""
@@ -311,8 +321,8 @@ final class Reader: NSObject, ObservableObject, PDFDocumentDelegate {
         palette = anchor.palette(in:view)
         if assistant.prefs.auto && assistant.prefs.configured {
             let phrase = selectedText
-            assistant.schedule { [weak self] in
-                guard let self, self.palette != nil, self.assistant.prefs.auto, !self.home, !self.annotating, self.form == nil,
+            assistant.scheduleTranslation(phrase) { [weak self] in
+                guard let self, self.palette != nil, NSEvent.pressedMouseButtons & 1 == 0, self.assistant.prefs.auto, !self.home, !self.annotating, self.form == nil,
                       !self.assistant.setting, self.selection?.string?.clean == phrase else { return }
                 self.translateSelection(automatic:true)
             }

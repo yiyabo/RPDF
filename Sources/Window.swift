@@ -181,10 +181,13 @@ struct ReadingArea: View {
                         }.buttonStyle(.plain).padding(.bottom,22)
                     }
                 }
-                if let item = r.inline {
-                    TranslationOverlay(r:r,item:item).id(item.id)
-                } else if let p = r.palette {
-                    SelectionBar(r:r).position(x:max(163,min(p.x,g.size.width-163)),y:max(29,min(p.y,g.size.height-30)))
+                if let p = r.palette {
+                    let bar = r.inline?.layout.toolbar
+                    SelectionBar(r:r).position(x:bar?.midX ?? max(163,min(p.x,g.size.width-163)),
+                                                y:bar?.midY ?? max(29,min(p.y,g.size.height-30)))
+                }
+                if !r.home && !r.locked && r.pdf != nil {
+                    InlineResult(reader:r,ai:r.assistant,item:r.inline)
                 }
             }
             .overlay(alignment:.topTrailing) {

@@ -42,9 +42,12 @@ struct Typeset: NSViewRepresentable {
             let stamp = "\(rows.count)\(last?.id.uuidString ?? "")\(last?.output.utf8.count ?? 0)\(last?.hint ?? "")\(last?.failure ?? "")\(last?.complete ?? false)"
             if fingerprint==language+stamp { return }
             fingerprint = language+stamp
+            let renderedID = last?.id
             let list:[[String:Any]] = rows.map { ["id":$0.id.uuidString,"prompt":$0.prompt,"output":$0.output,"hint":$0.hint,"failure":$0.failure,"pending":!$0.complete && $0.failure.isEmpty] }
             view.callAsyncJavaScript("document.body.classList.toggle('compact',compact); updateReader(rows, translation, language)",arguments:["rows":list,"translation":translation,"compact":compact,"language":language],in:nil,in:.page) { [weak self] result in
-                if case .failure = result, let self {
+                guard let self, self.rows.last?.id == renderedID else { return }
+                if self.compact { self.view?.alphaValue = 1 }
+                if case .failure = result {
                     self.view?.callAsyncJavaScript("document.body.innerText=plain",arguments:["plain":self.rows.map{$0.prompt+"\n\n"+$0.output+"\n"+$0.failure}.joined(separator:"\n\n")],in:nil,in:.page,completionHandler:nil)
                 }
             }
@@ -67,6 +70,8 @@ struct Typeset: NSViewRepresentable {
     func updateNSView(_ nsView: WKWebView,context:Context) {
         let bridge = context.coordinator
         bridge.language = displayLocale.identifier.hasPrefix("zh") ? "zh-Hans" : "en"
+        // Never show the preceding passage while the WebView swaps its DOM.
+        if compact && bridge.rows.last?.id != rows.last?.id { nsView.alphaValue = 0 }
         bridge.rows = rows; bridge.translation = translation
         bridge.compact = compact
         bridge.refresh()

@@ -214,7 +214,7 @@ struct AIWorkspace: View {
                 Spacer()
                 Menu {
                     ForEach(Assistant.languages,id:\.self) { lang in
-                        Button(lang) { ai.change{$0.language = lang}; ai.stopTranslation(); ai.result = nil }
+                        Button(lang) { if lang != ai.prefs.language { r.hideInline(); ai.change{$0.language = lang} } }
                     }
                 } label: { Text(ai.prefs.language).fontWeight(.medium) }
                     .menuStyle(.borderlessButton).fixedSize()
@@ -222,7 +222,7 @@ struct AIWorkspace: View {
                 .padding(.horizontal,16).padding(.vertical,6)
             TranslationAction(reader:r,job:r.translation)
             if let result = ai.result {
-                Typeset(reader:r,rows:[result],translation:true).id(result.id)
+                Typeset(reader:r,rows:[result],translation:true)
             } else {
                 VStack(spacing:14) {
                     Spacer()
@@ -241,7 +241,7 @@ struct AIWorkspace: View {
             VStack(alignment:.leading,spacing:11) {
                 Toggle(isOn:Binding(get:{ai.prefs.auto},set:{ on in
                     if on && !ready { ai.setting = true; return }
-                    if !on { ai.cancelScheduled() }
+                    if !on { r.hideInline() }
                     ai.change{$0.auto = on}
                 })) { Text(tr("选中后自动翻译")).fontWeight(.medium).frame(maxWidth:.infinity,alignment:.leading) }
                     .toggleStyle(.switch).controlSize(.small)

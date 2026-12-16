@@ -56,7 +56,7 @@ t=\frac{s}{v},\qquad v>0
     for (let i=0;i<content.length;i+=22){
         if(res.destroyed)return;
         res.write("data: "+JSON.stringify({choices:[{delta:{content:content.slice(i,i+22)}}]})+"\n\n");
-        await new Promise(resolve=>setTimeout(resolve,prompt.includes("暂停测试")?260:22));
+        await new Promise(resolve=>setTimeout(resolve,(prompt.includes("暂停测试") || prompt.startsWith("沿着"))?260:22));
     }
     res.end("data: [DONE]\n\n");
 });

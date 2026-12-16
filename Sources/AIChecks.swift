@@ -46,6 +46,18 @@ func runAI(_ a:AppDelegate,_ dir:URL) {
                 let req = try c.request([["role":"user","content":"hello"]])
                 expect(req.url?.absoluteString == v.endpoint+"/chat/completions" && req.value(forHTTPHeaderField:"Authorization")=="Bearer temporary-test",v.rawValue+" local request validation")
             }
+            for v in Vendor.allCases {
+                var profile = Profile(v)
+                if v == .custom { profile.host = "http://127.0.0.1:\(port)"; profile.model = "fixture" }
+                for model in v == .deepseek ? v.models : [profile.model] {
+                    profile.model = model
+                    let client = try profile.validated("temporary-test")
+                    let chat = try JSONSerialization.jsonObject(with:client.request([]).httpBody!) as! [String:Any]
+                    let quick = try JSONSerialization.jsonObject(with:client.request([],selection:true).httpBody!) as! [String:Any]
+                    let direct = (quick["thinking"] as? [String:String])?["type"] == "disabled"
+                    expect(chat["thinking"] == nil && (v == .deepseek ? direct : quick["thinking"] == nil) && quick["stream"] as? Bool == true, "fast selection mode scoped to supported DeepSeek models · "+model)
+                }
+            }
             var p = Profile(.custom)
             p.model = "fixture"
             p.host = "http://external.invalid/v1"
@@ -201,10 +213,38 @@ func runAI(_ a:AppDelegate,_ dir:URL) {
             await pause(0.4)
             reader.go(0)
             reader.view.currentSelection = reader.pdf?.findString("鞋底沾满了松针",withOptions:[]).first
-            await pause(0.22)
+            // Clearing before a selection settles must suppress both cached and remote results.
             reader.clearSelection()
-            await pause(0.65)
+            await pause(0.3)
             expect(reader.inline == nil && ai.source != select.string,"cancel pending automatic translation")
+            let delayed = doc.findString("沿着其中一条细线",withOptions:[]).first!
+            let previous = ai.result?.id
+            reader.view.currentSelection = delayed
+            for _ in 0..<100 {
+                if ai.result?.id != previous && ai.translating && ai.result?.output.isEmpty == false { break }
+                await pause(0.01)
+            }
+            expect(ai.result?.prompt == delayed.string && ai.translating && ai.result?.output.isEmpty == false,"first translation fragment arrives before stream ends")
+            let fastView = web(window.contentView!)
+            let second = doc.findString("半山有一座只剩下石基的亭子",withOptions:[]).first!
+            reader.view.currentSelection = second
+            await pause(0.85)
+            expect(ai.result?.prompt == second.string && ai.result?.complete == true && ai.result?.output.contains("pavilion")==true,"a cancelled response cannot overwrite a newer selection")
+            expect(fastView != nil && web(window.contentView!) === fastView, "reuse inline typesetter")
+            reader.clearSelection()
+            ai.translate(delayed.string!,page:0,automatic:true)
+            expect(ai.translating,"cancelled translation is not cached")
+            ai.stopTranslation()
+            ai.translate(select.string!,page:1,automatic:true)
+            expect(ai.result?.complete == true && !ai.translating && ai.sourcePage == 1 && ai.result?.output.contains("Pine needles")==true,"memory hit restores translation with current page")
+            ai.translate(select.string!,page:1)
+            expect(ai.translating,"explicit retranslation bypasses cache")
+            ai.stopTranslation()
+            ai.change { $0.language = "简体中文" }
+            ai.translate(select.string!,page:0,automatic:true)
+            expect(ai.translating,"target language isolates cache")
+            ai.stopTranslation()
+            ai.change { $0.language = "English" }
             ai.change{$0.auto = false}
             reader.showPanel(.ask)
             ai.ask("暂停测试",scope:.page,reader:reader)
@@ -214,6 +254,9 @@ func runAI(_ a:AppDelegate,_ dir:URL) {
             expect(!ai.asking && ai.messages.last?.output == stop && !(stop ?? "").isEmpty,"cancel partial stream")
             reader.open(reader.shelf.books[1].id)
             expect(ai.messages.isEmpty && ai.result==nil,"isolate conversations per document")
+            ai.translate(select.string!,page:0,automatic:true)
+            expect(ai.translating,"switching documents clears translation memory")
+            ai.stopTranslation()
             reader.open(originalID)
             expect(ai.messages.count==4,"recover session when switching back")
             ai.clearChat()
@@ -252,6 +295,12 @@ func runAI(_ a:AppDelegate,_ dir:URL) {
             await pause(1.1)
             expect(reader.inline?.phrase=="半山有一座只剩下石基的亭子" && ai.result?.output.contains("pavilion")==true,"newest selection wins")
             reader.clearSelection()
+            var changed = p
+            changed.model = "different-model"
+            try ai.configure(changed,key:"",erase:false)
+            ai.translate("半山有一座只剩下石基的亭子",page:0,automatic:true)
+            expect(ai.translating && !ai.prefs.auto,"changing model clears translation memory and disables automatic requests")
+            ai.stopTranslation()
             ai.change { $0.auto = false }
         } catch { print(error); expect(false,"unexpected error") }
         print("AI failures",failures)

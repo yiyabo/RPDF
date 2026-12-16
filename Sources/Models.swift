@@ -129,12 +129,18 @@ struct Connection {
         c.urlCredentialStorage = nil
         return URLSession(configuration:c,delegate:NoRedirect(),delegateQueue:nil)
     }()
-    func request(_ messages:[[String:String]]) throws -> URLRequest {
+    func request(_ messages:[[String:String]], selection:Bool = false) throws -> URLRequest {
         var r = URLRequest(url:url)
         r.httpMethod = "POST"
         r.setValue("application/json",forHTTPHeaderField:"Content-Type")
         if !key.isEmpty { r.setValue("Bearer "+key,forHTTPHeaderField:"Authorization") }
-        r.httpBody = try JSONSerialization.data(withJSONObject:["model":profile.model.clean,"stream":profile.stream,"messages":messages] as [String:Any])
+        var body:[String:Any] = ["model":profile.model.clean,"stream":profile.stream,"messages":messages]
+        // Skip reasoning for selection translation. Chat and
+        // third-party OpenAI-compatible endpoints retain their own defaults.
+        if selection, profile.vendor == .deepseek, Vendor.deepseek.models.contains(profile.model.clean) {
+            body["thinking"] = ["type":"disabled"]
+        }
+        r.httpBody = try JSONSerialization.data(withJSONObject:body)
         return r
     }
     func text(from data: Data) throws -> (String,Bool) {
@@ -149,7 +155,12 @@ struct Connection {
         return (value,first["finish_reason"] as? String == "length")
     }
     func run(_ messages:[[String:String]], partial: @escaping @MainActor (String)->Void) async throws -> String {
-        let (bytes,response) = try await Self.session.bytes(for:request(messages))
+        try await receive(messages,selection:false,partial:partial).text
+    }
+    func receive(_ messages:[[String:String]], selection:Bool, partial:@escaping @MainActor (String)->Void) async throws -> (text:String, complete:Bool) {
+        try Task.checkCancellation()
+        let (bytes,response) = try await Self.session.bytes(for:request(messages,selection:selection))
+        defer { if Task.isCancelled { bytes.task.cancel() } }
         guard let http = response as? HTTPURLResponse else { throw AIError(tr("服务未返回 HTTP 响应。")) }
         guard (200...299).contains(http.statusCode) else {
             bytes.task.cancel()
@@ -168,6 +179,7 @@ struct Connection {
         }
         var answer = "", raw = ""
         var streamed = false, truncated = false
+        let interval = selection ? 0.040 : 0.095
         var update = Date.distantPast
         var finished = false
         for try await line in bytes.lines {
@@ -180,7 +192,7 @@ struct Connection {
                 let (token,short) = try text(from:Data(part.utf8))
                 truncated = truncated || short
                 answer += token
-                if !token.isEmpty && Date().timeIntervalSince(update) > 0.095 {
+                if !token.isEmpty && Date().timeIntervalSince(update) >= interval {
                     update = Date()
                     await partial(answer)
                 }
@@ -193,10 +205,11 @@ struct Connection {
         try Task.checkCancellation()
         if !streamed { (answer,truncated) = try text(from:Data(raw.utf8)) }
         if answer.clean.isEmpty { throw AIError(tr("没有收到正文。请检查模型 ID 或切换流式设置。")) }
+        let interrupted = streamed && !finished && http.value(forHTTPHeaderField:"Content-Type")?.contains("event-stream")==true
         if truncated { answer += tr("\n\n*已达到模型的输出长度限制。*") }
-        else if streamed && !finished && http.value(forHTTPHeaderField:"Content-Type")?.contains("event-stream")==true {
+        else if interrupted {
             answer += tr("\n\n*流式连接已结束，请确认回复是否完整。*")
         }
-        return answer
+        return (answer,!truncated && !interrupted)
     }
 }

@@ -139,59 +139,69 @@ extension Reader {
 struct InlineResult: View {
     let reader:Reader
     @ObservedObject var ai:Assistant
-    let item:InlineTranslation
+    let item:InlineTranslation?
     @State private var copied = false
-    var reply: Exchange? { ai.result?.prompt == item.phrase ? ai.result : nil }
+    var reply: Exchange? { ai.result?.prompt == item?.phrase ? ai.result : nil }
     var error: String { reply?.failure ?? ai.status }
     func copy() {
         guard let answer = reply?.output, !answer.isEmpty else { return }
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(answer,forType:.string)
         copied = true
-        DispatchQueue.main.asyncAfter(deadline:.now()+1.2) { copied = false }
-    }
-    var body: some View {
-        VStack(spacing:0) {
-            HStack(spacing:4) {
-                TranslateSymbol().font(.system(size:13,weight:.semibold)).foregroundStyle(Color.pine)
-                    .frame(width:21,height:21).background(Color(0xDFEEE6),in:RoundedRectangle(cornerRadius:6))
-                Text(ai.prefs.language).font(.system(size:12,weight:.medium)).foregroundStyle(Color.pine).padding(.leading,3)
-                if ai.translating { ProgressView().controlSize(.mini).padding(.leading,5) }
-                Spacer()
-                if !error.isEmpty {
-                    Button(tr("重试")) { ai.translate(item.phrase,page:item.page) }.font(.system(size:12)).buttonStyle(.plain).foregroundStyle(Color.pine)
-                }
-                Glyph(copied ? "checkmark" : "doc.on.doc",copied ? tr("已复制") : tr("复制译文"),size:13) { copy() }
-                    .disabled(reply?.output.isEmpty != false)
-                Glyph("sidebar.right",tr("在翻译栏中查看"),size:14) { reader.expandTranslation() }
-                Glyph("xmark",tr("关闭译文  Esc"),size:12) { reader.closeTranslation() }
-            }.padding(.leading,14).padding(.trailing,8).frame(height:36)
-            if !error.isEmpty && reply?.output.isEmpty != false {
-                ScrollView { Text(error).font(.system(size:13)).foregroundStyle(Color(0x975533)).frame(maxWidth:.infinity,alignment:.leading).padding(.horizontal,15) }
-            } else if let reply {
-                Typeset(reader:reader,rows:[reply],translation:true,compact:true)
-            } else {
-                Text(tr("正在翻译…")).font(.callout).foregroundStyle(Color.muted).frame(maxWidth:.infinity,maxHeight:.infinity,alignment:.leading).padding(.horizontal,15)
-            }
+        let id = item?.id
+        DispatchQueue.main.asyncAfter(deadline:.now()+1.2) {
+            if reader.inline?.id == id { copied = false }
         }
-        .padding(.bottom,5)
-        .frame(width:item.layout.card.width,height:item.layout.card.height)
-        .background(Color(0xFCFDFC))
-        .clipShape(RoundedRectangle(cornerRadius:13))
-        .overlay(RoundedRectangle(cornerRadius:13).stroke(Color(0xD5E3DC),lineWidth:1))
-        .shadow(color:Color.black.opacity(0.11),radius:7,y:2)
-        .onChange(of:ai.prefs.auto) { _,enabled in if !enabled { reader.hideInline() } }
     }
-}
-
-struct TranslationOverlay: View {
-    let r:Reader
-    let item:InlineTranslation
+    func header(_ item:InlineTranslation) -> some View {
+        HStack(spacing:4) {
+            TranslateSymbol().font(.system(size:13,weight:.semibold)).foregroundStyle(Color.pine)
+                .frame(width:21,height:21).background(Color(0xDFEEE6),in:RoundedRectangle(cornerRadius:6))
+            Text(ai.prefs.language).font(.system(size:12,weight:.medium)).foregroundStyle(Color.pine).padding(.leading,3)
+            if ai.translating { ProgressView().controlSize(.mini).padding(.leading,5) }
+            Spacer()
+            if !error.isEmpty {
+                Button(tr("重试")) { ai.translate(item.phrase,page:item.page) }.font(.system(size:12)).buttonStyle(.plain).foregroundStyle(Color.pine)
+            }
+            Glyph(copied ? "checkmark" : "doc.on.doc",copied ? tr("已复制") : tr("复制译文"),size:13) { copy() }
+                .disabled(reply?.output.isEmpty != false)
+            Glyph("sidebar.right",tr("在翻译栏中查看"),size:14) { reader.expandTranslation() }
+            Glyph("xmark",tr("关闭译文  Esc"),size:12) { reader.closeTranslation() }
+        }.padding(.leading,14).padding(.trailing,8).frame(height:36)
+    }
     var body: some View {
-        let l = item.layout
-        ZStack(alignment:.topLeading) {
-            SelectionBar(r:r).position(x:l.toolbar.midX,y:l.toolbar.midY)
-            InlineResult(reader:r,ai:r.assistant,item:item).position(x:l.card.midX,y:l.card.midY)
-        }.frame(width:l.viewport.width,height:l.viewport.height,alignment:.topLeading)
+        // Keep a single local Markdown/KaTeX view warm only while auto-translate
+        // is enabled. Clearing a selection clears its contents as well.
+        if ai.prefs.auto && ai.prefs.configured {
+            let rect = item?.layout.card ?? CGRect(x:0,y:0,width:410,height:101)
+            let hasText = reply?.output.isEmpty == false
+            VStack(spacing:0) {
+                if let item { header(item) }
+                ZStack(alignment:.topLeading) {
+                    Typeset(reader:reader,rows:reply.map { [$0] } ?? [],translation:true,compact:true)
+                        .opacity(hasText ? 1 : 0)
+                        .allowsHitTesting(hasText)
+                    if item != nil && !hasText {
+                        ScrollView {
+                            Text(error.isEmpty ? tr("正在翻译…") : error)
+                                .font(.system(size:13)).foregroundStyle(error.isEmpty ? Color.muted : Color(0x975533))
+                                .frame(maxWidth:.infinity,alignment:.leading).padding(.horizontal,15)
+                        }
+                    }
+                }
+            }
+            .padding(.bottom,5)
+            .frame(width:rect.width,height:rect.height)
+            .background(Color(0xFCFDFC))
+            .clipShape(RoundedRectangle(cornerRadius:13))
+            .overlay(RoundedRectangle(cornerRadius:13).stroke(Color(0xD5E3DC),lineWidth:1))
+            .shadow(color:Color.black.opacity(0.11),radius:7,y:2)
+            .position(x:rect.midX,y:rect.midY)
+            .opacity(item == nil ? 0 : 1)
+            .allowsHitTesting(item != nil)
+            .accessibilityHidden(item == nil)
+            .onChange(of:item?.id) { _,_ in copied = false }
+            .onDisappear { if !ai.prefs.auto { reader.hideInline() } }
+        }
     }
 }
