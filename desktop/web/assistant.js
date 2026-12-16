@@ -241,11 +241,14 @@ export class Assistant {
     job.done = true;
     if (error) job.failure = failure(error);
     this.update(job);
-    this.refresh();
+    // Keep the live answer mounted while the last few letters settle.
+    const sendButton = $('#panel [data-act=send]');
+    if (sendButton) sendButton.innerHTML = icon('ArrowUp');
+    const translateButton = $('.translate-footer [data-act=translate]');
+    if (translateButton) translateButton.textContent = t('翻译选文', 'Translate selection');
   }
   update(job) {
-    if (job.inline && this.reader.selection === job.selection)
-      this.reader.float(job.failure || job.output, !job.done, !!job.failure);
+    if (job.inline && this.reader.selection === job.selection) this.reader.float(job);
     if (this.reader.active && this.reader.tab === (job.selection ? 'translate' : 'chat'))
       this.transcript();
   }
@@ -255,31 +258,38 @@ export class Assistant {
     const rows = this.reader.tab === 'chat' ? this.history : this.translation ? [this.translation] : [];
     if (!rows.length) return;
     const follow = thread.scrollHeight - thread.clientHeight - thread.scrollTop < 75;
-    thread.innerHTML = rows
-      .map(
-        (m) =>
-          '<article>' +
+    while (thread.children.length > rows.length) thread.lastElementChild.remove();
+    rows.forEach((m, i) => {
+      let entry = thread.children[i];
+      if (entry?.dataset.reply !== m.id) {
+        const article = document.createElement('article');
+        article.dataset.reply = m.id;
+        article.innerHTML =
           (m.selection
             ? '<details><summary>' + t('原文', 'Original') + '</summary>' + esc(m.prompt) + '</details>'
             : '<div class="question">' + esc(m.prompt) + '</div>') +
           '<header>' +
           icon(m.selection ? 'Languages' : 'Sparkles') +
-          esc(m.hint) +
-          '<i></i><button data-copy="' +
+          '<span></span><i></i><button data-copy="' +
           m.id +
           '">' +
           t('复制', 'Copy') +
-          '</button></header><div class="md">' +
-          window.renderMathText(m.output) +
-          '</div>' +
-          (m.failure
-            ? '<p class="error">' + esc(m.failure) + '</p>'
-            : m.done
-              ? ''
-              : '<p class="pending">' + t('正在生成…', 'Writing…') + '</p>') +
-          '</article>',
-      )
-      .join('');
+          '</button></header><div class="md"></div><p></p>';
+        if (entry) entry.replaceWith(article);
+        else thread.appendChild(article);
+        entry = article;
+      }
+      entry.querySelector('header span').textContent = m.hint;
+      const status = entry.lastElementChild;
+      status.className = m.failure ? 'error' : 'pending';
+      status.hidden = m.done && !m.failure;
+      status.textContent = m.failure || (m.done ? '' : t('正在生成…', 'Writing…'));
+      window.renderReply(
+        entry.querySelector('.md'),
+        { id: m.id, output: m.output, pending: !m.done, failure: m.failure },
+        window.renderMathText,
+      );
+    });
     if (follow && this.reader.tab === 'chat') thread.scrollTop = thread.scrollHeight;
   }
   pageChanged() {

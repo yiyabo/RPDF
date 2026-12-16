@@ -170,6 +170,39 @@ export async function smoke({ library, reader, ai, write, drawHome, initLang }) 
       html.includes('katex') && html.includes('data-page="2"') && !html.includes('<img'),
       'local math and references',
     );
+    reader.showTab('chat');
+    const sample = { id: 'motion', prompt: 'Test', output: '', hint: 'Sample' };
+    ai.history.push(sample);
+    ai.transcript();
+    const answer = $('#thread .md');
+    sample.output = '山间的风 🌊';
+    ai.transcript();
+    const moving = !document.hidden && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const animations = answer.getAnimations({ subtree: true });
+    assert(
+      moving ? animations.length > 1 : animations.length === 0,
+      'staggered text respects reduced motion',
+    );
+    const paragraph = answer.firstChild;
+    sample.output += ' \\(x^';
+    ai.transcript();
+    assert(!answer.textContent.includes('x^'), 'hold a split formula');
+    sample.output += '2\\) [Page 2]';
+    sample.done = true;
+    ai.transcript();
+    assert(
+      (!moving || paragraph === answer.firstChild) &&
+        answer.querySelector('.katex') &&
+        !answer.querySelector('.katex [data-rpdf-run]') &&
+        answer.querySelector('[data-page="2"]'),
+      'stable text, atomic math and clickable citations',
+    );
+    await until(() => !answer.querySelector('[data-rpdf-run]'), 'animation cleanup');
+    const expected = document.createElement('div');
+    expected.innerHTML = window.renderMathText(sample.output);
+    assert(answer.innerHTML === expected.innerHTML, 'settled text matches Markdown');
+    ai.history.pop();
+    ai.refresh();
     if (native) {
       const job = ai.full;
       reader.showTab('translate');

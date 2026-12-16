@@ -692,6 +692,7 @@ export class Reader {
     this.selection = null;
     selbar.hidden = true;
     floating.hidden = true;
+    if (floating.firstChild) window.clearReply(floating.querySelector('.md'));
     if (clear) window.getSelection()?.removeAllRanges();
   }
   offer() {
@@ -795,7 +796,7 @@ export class Reader {
     }
     await this.ai.translate(sel, auto);
   }
-  float(text, loading = false, error = false) {
+  float(job) {
     if (!this.selection || selbar.hidden) return;
     floating.hidden = false;
     if (!floating.firstChild)
@@ -808,13 +809,19 @@ export class Reader {
         tool('close', 'X', t('关闭', 'Close')) +
         '</header><div class="md"></div>';
     floating.querySelector('strong').textContent = this.library.config.lang;
-    floating.querySelector('.md').innerHTML = error
-      ? esc(text) + ' <button data-act="retry">' + t('重试', 'Retry') + '</button>'
-      : text
-        ? window.renderMathText(text)
-        : loading
-          ? t('正在翻译…', 'Translating…')
-          : '';
+    const answer = floating.querySelector('.md');
+    if (job.failure) {
+      window.clearReply(answer);
+      answer.innerHTML =
+        esc(job.failure) + ' <button data-act="retry">' + t('重试', 'Retry') + '</button>';
+    } else {
+      answer.dataset.placeholder = job.done ? '' : t('正在翻译…', 'Translating…');
+      window.renderReply(
+        answer,
+        { id: job.id, output: job.output, pending: !job.done },
+        window.renderMathText,
+      );
+    }
     this.follow();
   }
   highlight() {

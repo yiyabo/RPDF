@@ -53,10 +53,7 @@ function updateReader(rows,translation,language) {
         }
         el.querySelector(".label").textContent=row.hint;
         el.querySelector(".copy").hidden=!row.output;
-        if(el.lastSource!==row.output) {
-            el.querySelector(".answer").innerHTML=markdown(row.output);
-            el.lastSource=row.output;
-        }
+        window.renderReply(el.querySelector(".answer"),row,markdown);
         const state=el.lastElementChild;
         state.className=row.failure?'err':'pending';
         state.textContent=row.failure || (row.pending ? (row.output?lang('正在生成…','Writing…'):translation?lang('翻译中…','Translating…'):lang('正在分析…','Analyzing…')):'');

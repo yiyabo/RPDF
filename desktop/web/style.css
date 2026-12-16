@@ -960,6 +960,10 @@ dialog {
   padding: 0 5px;
   overflow: auto;
 }
+#floating .md:empty::before {
+  content: attr(data-placeholder);
+  color: var(--muted);
+}
 #floating .md p {
   margin: 2px 0;
 }

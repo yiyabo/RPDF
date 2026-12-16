@@ -12,6 +12,8 @@ struct Typeset: NSViewRepresentable {
         weak var view: WKWebView?
         weak var reader: Reader?
         var loaded = false
+        // A short reply can finish while WebKit is still loading its local scripts.
+        var pendingAtLoad: UUID?
         var rows = [Exchange]()
         var translation = false
         var compact = false
@@ -43,7 +45,8 @@ struct Typeset: NSViewRepresentable {
             if fingerprint==language+stamp { return }
             fingerprint = language+stamp
             let renderedID = last?.id
-            let list:[[String:Any]] = rows.map { ["id":$0.id.uuidString,"prompt":$0.prompt,"output":$0.output,"hint":$0.hint,"failure":$0.failure,"pending":!$0.complete && $0.failure.isEmpty] }
+            let list:[[String:Any]] = rows.map { ["id":$0.id.uuidString,"prompt":$0.prompt,"output":$0.output,"hint":$0.hint,"failure":$0.failure,"pending":!$0.complete && $0.failure.isEmpty,"intro":$0.id == pendingAtLoad] }
+            pendingAtLoad = nil
             view.callAsyncJavaScript("document.body.classList.toggle('compact',compact); updateReader(rows, translation, language)",arguments:["rows":list,"translation":translation,"compact":compact,"language":language],in:nil,in:.page) { [weak self] result in
                 guard let self, self.rows.last?.id == renderedID else { return }
                 if self.compact { self.view?.alphaValue = 1 }
@@ -72,6 +75,9 @@ struct Typeset: NSViewRepresentable {
         bridge.language = displayLocale.identifier.hasPrefix("zh") ? "zh-Hans" : "en"
         // Never show the preceding passage while the WebView swaps its DOM.
         if compact && bridge.rows.last?.id != rows.last?.id { nsView.alphaValue = 0 }
+        if !bridge.loaded, let last = rows.last, !last.complete, last.failure.isEmpty {
+            bridge.pendingAtLoad = last.id
+        }
         bridge.rows = rows; bridge.translation = translation
         bridge.compact = compact
         bridge.refresh()

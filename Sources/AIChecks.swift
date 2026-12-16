@@ -97,6 +97,29 @@ func runAI(_ a:AppDelegate,_ dir:URL) {
                     if (try? await view.evaluateJavaScript("typeof markdown === 'function' && !!document.querySelector('.katex-display')") as? Bool) == true { break }
                     await pause(0.10)
                 }
+                let motion = try await view.evaluateJavaScript(#"""
+                (() => {
+                    const box = document.createElement("section");
+                    const put = (output,pending=true,failure="") =>
+                        window.renderReply(box,{id:"check",output,pending,failure},markdown);
+                    document.body.appendChild(box);
+                    try {
+                        put("");
+                        put("你好🌊");
+                        const flowing = !document.hidden && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+                        const animated = box.getAnimations({subtree:true}).length;
+                        const first = box.firstChild;
+                        put("你好🌊 \\(x^");
+                        const held = !box.textContent.includes("x^");
+                        put("你好🌊 \\(x^2\\) [第 2 页]",false);
+                        const stable = !flowing || (animated > 1 && first === box.firstChild);
+                        const math = !!box.querySelector(".katex") && !box.querySelector(".katex [data-rpdf-run]");
+                        window.renderReply(box,{id:"cached",output:"已缓存",pending:false},markdown);
+                        return [stable,held,math,box.textContent.trim()==="已缓存" && !box.getAnimations({subtree:true}).length];
+                    } finally { window.clearReply(box); box.remove(); }
+                })()
+                """#) as? [Bool]
+                expect(motion == [true,true,true,true],"streaming text, complete formulas and instant cached answers")
                 let count = try await view.evaluateJavaScript("document.querySelectorAll('.katex').length") as? Int
                 let display = try await view.evaluateJavaScript("document.querySelectorAll('.katex-display').length") as? Int
                 let table = try await view.evaluateJavaScript("document.querySelectorAll('table').length") as? Int
