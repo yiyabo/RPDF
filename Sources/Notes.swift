@@ -205,7 +205,7 @@ struct NameForm: View {
     @State var color = 0
     @FocusState var focused: Bool
     var value: String { name.trimmingCharacters(in:.whitespacesAndNewlines) }
-    var duplicate: Bool { book == nil && r.shelf.folders.contains { $0.name == value && $0.id != group?.id } }
+    var duplicate: Bool { book == nil && r.shelf.folders.contains { $0.parent == group?.parent && $0.name == value && $0.id != group?.id } }
     var body: some View {
         VStack(alignment:.leading,spacing:19) {
             Text(book != nil ? tr("重命名文档") : group == nil ? tr("新建分组") : tr("编辑分组")).font(.title3.bold())

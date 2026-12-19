@@ -18,6 +18,14 @@ RPDF is a PDF reader for macOS, Windows and Linux. Group papers by project, high
 
 Windows builds are unsigned and require a current [WebView2 Runtime](https://developer.microsoft.com/en-us/microsoft-edge/webview2/). On Ubuntu, run `sudo apt install ./RPDF-2.6.1-Linux-amd64.deb`. The tarball requires the same shared libraries. Each platform keeps its own local library.
 
+## Import a folder
+
+Available on the main branch after v2.6.1. Drop a folder onto the library or use **⇧⌘O** on Mac and **Ctrl+Shift+O** on Windows or Linux. RPDF mirrors the folder names and nesting locally. This works offline without an AI provider.
+
+For example, dropping `Papers` with `Papers/Methods/Review` and `Papers/Statistics/Review` creates two separate Review groups. Click Papers to see every paper in the tree once, or use the arrows to collapse branches. RPDF skips hidden entries, non-PDF files and folders without readable PDFs. The import report lists any unreadable PDFs.
+
+Matching folder paths reuse the same groups. Identical imported PDFs share a library copy, including its annotations and reading position. Reimporting adds new files and memberships. It leaves old entries in place and does not watch or modify the source folder.
+
 ## Translate a PDF
 
 1. Connect a provider in **AI Settings**. Open an unencrypted PDF and select **Translate → Translate PDF**. The shortcut is **⇧⌘D** on Mac and **Ctrl+Shift+D** on Windows and Linux.
@@ -81,6 +89,7 @@ Changing the interface language leaves the original documents, saved titles, gro
 | Action | Shortcut |
 | --- | --- |
 | Import PDFs into the selected group | ⌘O |
+| Import a folder and its subfolders | ⇧⌘O |
 | Search the library / find text in a document | ⌘K / ⌘F |
 | Switch between library and reader | ⌘B |
 | Toggle pages / inspector | ⌘1 / ⌘2 |
@@ -91,7 +100,7 @@ Changing the interface language leaves the original documents, saved titles, gro
 | Translate selected text / open chat | ⇧⌘T / ⌘J |
 | Configure AI / export an annotated copy | ⌘, / ⇧⌘E |
 
-- Drag a document onto a group or right-click it to choose several groups. Removing a group keeps its documents.
+- Drag a document onto a group or right-click it to choose several groups. Removing a group keeps its documents and moves its subgroups up one level.
 - [Select text and choose a color](docs/images/highlight-en.png). Right-click any line to remove the entire highlight, including its continuation on another page. Separate highlights stay independent even when their colors match.
 - [Add a note](docs/images/note-en.png) with no text selected to annotate the current page. Click an excerpt in **Notes** to jump to the source.
 - The demo documents can be removed from the library’s **…** menu. Removing them also removes their annotations.
@@ -127,7 +136,7 @@ open build/RPDF.app
 
 The script builds for the host architecture and applies an ad hoc signature. Pass a fresh output path ending in `.app` as the first argument to override the destination.
 
-Use `RPDF_TEST_CLEAN_TEX=1 ./test-translation.sh` with Node.js and internet access to test setup in an isolated library, including cancellation and checksum failure. Run `./test-translation.sh` with Node.js and XeLaTeX installed to check page caching, pause and resume, compilation and both reading modes with local fixtures. Run `./test.sh` in a graphical macOS session to test the library, reader, annotations and language switching. Run `./test-ai.sh` with Node.js installed to test the local loopback fixture, translation, math rendering and temporary Keychain credentials. The checks use a separate library. Keep the test window in front during the interaction tests. Release builds exclude test entry points.
+Use `RPDF_TEST_CLEAN_TEX=1 ./test-translation.sh` with Node.js and internet access to test setup in an isolated library, including cancellation and checksum failure. Run `./test-translation.sh` with Node.js and XeLaTeX installed to check page caching, pause and resume, compilation and both reading modes with local fixtures. Run `./test-folders.sh` to check folder imports, duplicate handling and restoration after restart. Run `./test.sh` in a graphical macOS session to test the library, reader, annotations and language switching. Run `./test-ai.sh` with Node.js installed to test the local loopback fixture, translation, math rendering and temporary Keychain credentials. The checks use a separate library. Keep the test window in front during the interaction tests. Release builds exclude test entry points.
 
 ## License
 

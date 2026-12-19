@@ -141,6 +141,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         app.addItem(withTitle:tr("退出\(applicationName)","Quit \(applicationName)"),action:#selector(NSApplication.terminate(_:)),keyEquivalent:"q")
         let file = menu(tr("文件"))
         add(file,tr("导入 PDF…"),"o") { r.pickFiles() }
+        add(file,tr("导入文件夹…","Import Folder…"),"o",shift) { r.pickFiles(foldersOnly:true) }
         add(file,tr("新建分组…"),"n",shift) { r.form = .group(nil) }
         file.addItem(.separator())
         add(file,tr("导出含标注的 PDF…"),"e",shift) { r.export() }

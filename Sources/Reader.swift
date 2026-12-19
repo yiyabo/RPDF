@@ -27,6 +27,9 @@ final class Reader: NSObject, ObservableObject, PDFDocumentDelegate {
     @Published var removal: Removal?
     @Published var notice: Notice?
     @Published var importing = 0
+    @Published var importSummary: ImportSummary?
+    @Published var collapsedGroups = Set<UUID>()
+    var pendingImports = [([URL],UUID?,Bool)]()
     @Published var page = 0
     @Published var scale = 100
     @Published var pdf: PDFDocument?
@@ -52,7 +55,8 @@ final class Reader: NSObject, ObservableObject, PDFDocumentDelegate {
     var active: Book? { shelf.books.first { $0.id == activeID } }
     var books: [Book] {
         let q = query.trimmingCharacters(in:.whitespacesAndNewlines)
-        let list = shelf.books.filter { filter.accepts($0) && (q.isEmpty || $0.title.localizedCaseInsensitiveContains(q)) }
+        let tree = FolderTree(shelf.folders)
+        let list = shelf.books.filter { filter.accepts($0,tree:tree) && (q.isEmpty || $0.title.localizedCaseInsensitiveContains(q)) }
         return sortByName ? list.sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending } : list
     }
     var marks: [Mark] { (active?.marks ?? []).sorted {

@@ -92,6 +92,7 @@ struct Grouping: Codable, Identifiable {
     var id = UUID()
     var name: String
     var color: Int
+    var parent: UUID? = nil
     static let colors = [0x688AC1,0xCF925F,0x5E9D88,0xA385BE,0xD47C85,0x7797A7]
     var shade: Color { Color(Self.colors[color % Self.colors.count]) }
 }
@@ -121,11 +122,11 @@ struct Shelf: Codable {
 enum Filter: Equatable {
     case all, starred, group(UUID)
     var groupID: UUID? { if case .group(let id) = self { return id }; return nil }
-    func accepts(_ book: Book) -> Bool {
+    func accepts(_ book: Book,tree:FolderTree) -> Bool {
         switch self {
         case .all: return true
         case .starred: return book.star
-        case .group(let id): return book.groups.contains(id)
+        case .group(let id): return book.groups.contains { tree.includes($0,in:id) }
         }
     }
 }
@@ -157,7 +158,7 @@ enum Removal: Identifiable {
     var detail: String {
         switch self {
         case .book,.samples: return tr("将移除文库中的副本和对应标注。原始 PDF 不受影响。")
-        case .group: return tr("分组内的文档和标注会保留在“全部文档”中。")
+        case .group: return tr("子分组会上移一级，文档和标注都会保留。","Subgroups move up one level. Documents and annotations are kept.")
         case .mark(let m):
             if m.isPageNote { return tr("将删除这条页面批注。") }
             return m.text.isEmpty ? tr("只移除这一次划选的高亮，其他高亮会保留。") : tr("这次划选的高亮和附带的批注将一起移除。")

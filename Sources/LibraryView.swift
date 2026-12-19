@@ -82,8 +82,10 @@ struct BookMenu: View {
     var body: some View {
         Button(book.star ? tr("取消星标") : tr("加星标"),systemImage:book.star ? "star.slash" : "star") { r.toggleStar(book.id) }
         Menu(tr("添加到分组"),systemImage:"folder") {
-            ForEach(r.shelf.folders) { group in
-                Toggle(group.name,isOn:Binding(get:{ book.groups.contains(group.id) },set:{ _ in r.toggleFolder(group.id,book:book.id) }))
+            let tree = FolderTree(r.shelf.folders)
+            ForEach(tree.rows) { row in
+                let group = row.folder
+                Toggle(tree.title(group.id),isOn:Binding(get:{ book.groups.contains(group.id) },set:{ _ in r.toggleFolder(group.id,book:book.id) }))
             }
             Divider()
             Button(tr("新建分组…")) { r.form = .group(nil,assign:book.id) }
@@ -103,6 +105,9 @@ struct FilterRow: View {
     let name: String
     let icon: String
     var color: Color?
+    var count: Int
+    var depth = 0
+    var disclosure: (() -> Void)? = nil
     @State var hovering = false
     @State var dropping = false
     var selected: Bool { r.filter == filter }
@@ -111,15 +116,25 @@ struct FilterRow: View {
             Image(systemName:icon).font(.system(size:15,weight:.medium)).frame(width:19).foregroundStyle(color ?? (selected ? Color.pine : Color(0x536160)))
             Text(name).lineLimit(1).font(.system(size:13.5,weight:selected ? .semibold : .regular))
             Spacer()
-            Text("\(r.shelf.books.filter(filter.accepts).count)").font(.system(size:12)).monospacedDigit()
+            Text("\(count)").font(.system(size:12)).monospacedDigit()
                 .foregroundStyle(selected ? Color.pine : Color(0x86918E))
-        }.padding(.horizontal,12).frame(height:36)
+        }.padding(.leading,CGFloat(min(depth,5))*14+(disclosure == nil ? 12:22)).padding(.trailing,12).frame(height:36)
         .foregroundStyle(selected ? Color.pine : .ink)
         .background(dropping ? Color(0xC1DFD3) : selected ? Color(0xE0EBE5) : hovering ? .black.opacity(0.04) : Color.clear,
                     in:RoundedRectangle(cornerRadius:8))
         .contentShape(Rectangle())
         .onHover{hovering = $0}
         .onTapGesture { r.filter = filter; r.query = "" }
+        .overlay(alignment:.leading) {
+            if let disclosure, let id = filter.groupID {
+                Button(action:disclosure) {
+                    Image(systemName:r.collapsedGroups.contains(id) ? "chevron.right" : "chevron.down")
+                        .font(.system(size:9,weight:.semibold)).foregroundStyle(Color.muted)
+                        .frame(width:21,height:32).contentShape(Rectangle())
+                }.buttonStyle(.plain).padding(.leading,CGFloat(min(depth,5))*14)
+                    .accessibilityLabel(tr("展开或折叠","Expand or collapse")+" "+name)
+            }
+        }
         .dropDestination(for:String.self) { values,_ in
             guard let value = values.first, let id = UUID(uuidString:value), let book = r.shelf.books.first(where:{$0.id==id}) else { return false }
             if let group = filter.groupID, !book.groups.contains(group) { r.toggleFolder(group,book:id) }
@@ -131,31 +146,49 @@ struct FilterRow: View {
 struct LibraryPane: View {
     @ObservedObject var r: Reader
     var body: some View {
+        let tree = FolderTree(r.shelf.folders,collapsed:r.collapsedGroups)
+        let counts = tree.counts(r.shelf.books)
         VStack(spacing:0) {
             HStack(spacing:10) {
                 Image(nsImage:NSApp.applicationIconImage).resizable().frame(width:45,height:45)
                 Text(applicationName).font(.system(size:21,weight:.semibold))
                 Spacer()
             }.padding(.horizontal,17).padding(.top,60).padding(.bottom,28)
-            ScrollView {
-                VStack(spacing:3) {
-                    FilterRow(r:r,filter:.all,name:tr("全部文档"),icon:"books.vertical")
-                    FilterRow(r:r,filter:.starred,name:tr("星标文档"),icon:"star")
-                    Rule().padding(.horizontal,10).padding(.vertical,15)
-                    HStack {
-                        PanelLabel(tr("分组"))
-                        Spacer()
-                        Glyph("plus",tr("新建分组  ⇧⌘N"),size:13) { r.form = .group(nil) }
-                    }.padding(.leading,12).padding(.trailing,3)
-                    ForEach(r.shelf.folders) { g in
-                        FilterRow(r:r,filter:.group(g.id),name:g.name,icon:"folder.fill",color:g.shade)
-                            .contextMenu {
-                                Button(tr("编辑分组…")) { r.form = .group(g) }
-                                Button(tr("删除分组…"),role:.destructive) { r.removal = .group(g) }
-                            }
+            ScrollViewReader { proxy in
+                ScrollView {
+                    LazyVStack(spacing:3) {
+                        FilterRow(r:r,filter:.all,name:tr("全部文档"),icon:"books.vertical",count:r.shelf.books.count)
+                        FilterRow(r:r,filter:.starred,name:tr("星标文档"),icon:"star",count:r.shelf.books.filter(\.star).count)
+                        Rule().padding(.horizontal,10).padding(.vertical,15)
+                        HStack {
+                            PanelLabel(tr("分组"))
+                            Spacer()
+                            Glyph("plus",tr("新建分组  ⇧⌘N"),size:13) { r.form = .group(nil) }
+                        }.padding(.leading,12).padding(.trailing,3)
+                        ForEach(tree.rows) { row in
+                            let g = row.folder
+                            FilterRow(r:r,filter:.group(g.id),name:g.name,icon:"folder.fill",color:g.shade,
+                                      count:counts[g.id] ?? 0,depth:row.depth,disclosure:row.hasChildren ? {
+                                if r.collapsedGroups.remove(g.id) == nil {
+                                    r.collapsedGroups.insert(g.id)
+                                    if let current = r.filter.groupID,tree.includes(current,in:g.id) {
+                                        r.filter = .group(g.id); r.query = ""
+                                    }
+                                }
+                            } : nil)
+                                .id(g.id)
+                                .help(tree.title(g.id))
+                                .contextMenu {
+                                    Button(tr("编辑分组…")) { r.form = .group(g) }
+                                    Button(tr("删除分组…"),role:.destructive) { r.removal = .group(g) }
+                                }
+                        }
                     }
+                }.padding(.horizontal,13)
+                .onChange(of:r.importSummary?.id) { _,report in
+                    if report != nil, let id = r.filter.groupID { proxy.scrollTo(id,anchor:.top) }
                 }
-            }.padding(.horizontal,13)
+            }
             LanguageMenu(r:r)
             Button { r.assistant.setting = true } label: {
                 HStack(spacing:10) {

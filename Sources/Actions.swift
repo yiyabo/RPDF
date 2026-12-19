@@ -38,8 +38,8 @@ extension Reader {
             update(activeID) { $0.marks.removeAll { $0.id==m.id } }
         case .group(let g):
             if filter.groupID == g.id { filter = .all }
-            shelf.folders.removeAll { $0.id==g.id }
-            for i in shelf.books.indices { shelf.books[i].groups.remove(g.id) }
+            shelf.removeGroup(g)
+            collapsedGroups.remove(g.id)
         case .book(let b): obsolete = [b.id]
         case .samples: obsolete = shelf.books.filter(\.sample).map(\.id)
         }
@@ -68,55 +68,55 @@ extension Reader {
             catch { notice = Notice(message:tr("已移出文库，副本未能从磁盘移除。\n") + error.localizedDescription) }
         }
     }
-    func pickFiles() {
+    func pickFiles(foldersOnly:Bool = false) {
         let panel = NSOpenPanel()
-        panel.allowedContentTypes = [.pdf]
+        panel.canChooseFiles = !foldersOnly
+        panel.canChooseDirectories = true
+        if !foldersOnly { panel.allowedContentTypes = [.pdf,.folder] }
         panel.allowsMultipleSelection = true
-        panel.canChooseDirectories = false
         panel.prompt = tr("导入")
-        panel.message = tr("PDF 将拷贝到文库，原件保持不变。")
+        panel.message = tr("PDF 将拷贝到文库，文件夹层级会保留。原件保持不变。","RPDF copies PDFs into your library and keeps their folder structure. Originals stay in place.")
         if panel.runModal() == .OK { accept(panel.urls) }
     }
     func accept(_ urls: [URL], to folder: UUID? = nil) {
         guard ready, !urls.isEmpty else { return }
         let destination = folder ?? filter.groupID
-        let star = filter == .starred && destination == nil
-        importing += 1
+        pendingImports.append((urls,destination,filter == .starred && destination == nil))
+        if importing == 0 { importNext() }
+    }
+    private func importNext() {
+        guard !pendingImports.isEmpty else { importing = 0; return }
+        let (urls,destination,star) = pendingImports.removeFirst()
+        importing = 1
+        importSummary = nil
         let storage = self.storage
         let existing = shelf.books
         DispatchQueue.global(qos:.userInitiated).async {
-            var results = [(Book,Bool)]()
-            var errors = [String]()
-            for u in urls {
-                do {
-                    if let old = existing.first(where:{$0.origin==u.standardizedFileURL.path &&
-                        FileManager.default.contentsEqual(atPath:storage.url($0.id).path,andPath:u.path)}) {
-                        results.append((old,false))
-                    } else {
-                        let book = try autoreleasepool { try storage.copyIn(u) }
-                        results.append((book,true))
+            let batch = FolderImport(storage:storage,existing:existing,urls:urls)
+            DispatchQueue.main.async { [weak self] in
+                guard let self else { batch.discardCopies(); return }
+                defer { self.importNext() }
+                var updated = self.shelf
+                let (report,scope) = batch.apply(to:&updated,destination:destination,star:star)
+                if !batch.entries.isEmpty {
+                    do { try storage.save(updated) }
+                    catch {
+                        batch.discardCopies()
+                        self.notice = Notice(message:tr("文库未能保存。","Could not save the library. ")+error.localizedDescription)
+                        return
                     }
-                } catch { errors.append(u.lastPathComponent + " · " + error.localizedDescription) }
-            }
-            DispatchQueue.main.async { [weak self, results, errors] in
-                guard let self else { return }
-                self.importing -= 1
-                let group = self.shelf.folders.first { $0.id==destination }
-                for (book,new) in results.reversed() {
-                    if new { self.shelf.books.insert(book,at:0) }
-                    self.update(book.id) {
-                        if let group { $0.groups.insert(group.id) }
-                        if star { $0.star = true }
-                    }
-                }
-                if let id = results.first?.0.id {
+                    self.shelf = updated
                     self.query = ""
-                    if let group { self.filter = .group(group.id) }
-                    else { self.filter = star ? .starred : .all }
-                    if self.form == nil { self.open(id) }
-                    self.save()
+                    self.filter = scope
                 }
-                if !errors.isEmpty { self.notice = Notice(message:errors.joined(separator:"\n")) }
+                if batch.hasFolder {
+                    if !self.home { self.showHome() }
+                    if let id = scope.groupID { self.collapsedGroups.remove(id) }
+                    self.importSummary = report
+                } else {
+                    if let id = batch.entries.first?.id,self.form == nil { self.open(id) }
+                    if !report.failures.isEmpty { self.notice = Notice(message:report.failures.joined(separator:"\n")) }
+                }
             }
         }
     }

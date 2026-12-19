@@ -46,6 +46,10 @@ func runChecks(_ a:AppDelegate,_ tmp:URL) {
         Task { @MainActor in await checkTranslation(a,tmp,cachedOnly:mode == "translationRestore") }
         return
     }
+    if mode == "folders" || mode == "foldersRestore" {
+        Task { @MainActor in await checkFolderImport(a,tmp,restore:mode == "foldersRestore") }
+        return
+    }
     if mode == "ai" { runAI(a,tmp);return }
     if mode == "language" || mode == "languageRestore" {
         Task { @MainActor in await checkLanguage(a,tmp,restore:mode == "languageRestore") }

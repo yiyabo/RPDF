@@ -77,10 +77,15 @@ struct ShelfItem: View {
     @ObservedObject var r: Reader
     let book: Book
     let grid: Bool
+    let tree: FolderTree
     @State private var hover = false
     var detail: String {
         let page = book.pages>0 ? pageCountLabel(book.pages) : tr("已加密")
-        let group = r.shelf.folders.first{book.groups.contains($0.id)}?.name
+        let group = r.shelf.folders.first { folder in
+            guard book.groups.contains(folder.id) else { return false }
+            guard let parent = r.filter.groupID else { return true }
+            return tree.includes(folder.id,in:parent)
+        }?.name
         return [page,group,book.marks.isEmpty ? nil : noteCountLabel(book.marks.count)].compactMap{$0}.joined(separator:"  ·  ")
     }
     var menu: some View {
@@ -129,12 +134,12 @@ struct LibraryHome: View {
         switch r.filter {
         case .all: return tr("全部文档")
         case .starred: return tr("星标文档")
-        case .group(let id): return r.shelf.folders.first{$0.id==id}?.name ?? tr("文档")
+        case .group(let id): return FolderTree(r.shelf.folders).title(id)
         }
     }
     var header: some View {
         HStack(spacing:14) {
-            Text(title).font(.system(size:24,weight:.semibold)).lineLimit(1)
+            Text(title).font(.system(size:24,weight:.semibold)).lineLimit(1).truncationMode(.middle).help(title)
             Text("\(r.books.count)").font(.system(size:14,weight:.medium)).foregroundStyle(Color.muted)
             Spacer()
             HStack(spacing:6) {
@@ -145,6 +150,7 @@ struct LibraryHome: View {
                 else { Button { r.query = "" } label:{ Image(systemName:"xmark.circle.fill") }.buttonStyle(.plain) }
             }.foregroundStyle(Color.muted).padding(.horizontal,11).frame(width:206,height:34).background(Color(0xF1F3F1),in:RoundedRectangle(cornerRadius:9))
             .onChange(of:r.focusLibrary) { _,_ in focused = true }
+            Glyph("folder.badge.plus",tr("导入文件夹  ⇧⌘O","Import folder  ⇧⌘O"),size:17) { r.pickFiles(foldersOnly:true) }
             Button { r.pickFiles() } label: {
                 HStack(spacing:7) {
                     if r.importing>0 { ProgressView().controlSize(.small) } else { Image(systemName:"plus") }
@@ -154,11 +160,16 @@ struct LibraryHome: View {
         }
     }
     var body: some View {
+        let tree = FolderTree(r.shelf.folders)
         HStack(spacing:0) {
             LibraryPane(r:r)
             Color.divider.frame(width:1)
             VStack(spacing:0) {
                 header.padding(.horizontal,33).padding(.top,32).padding(.bottom,24)
+                if let report = r.importSummary {
+                    ImportReportView(report:report) { r.importSummary = nil }
+                        .id(report.id).padding(.horizontal,33).padding(.bottom,16)
+                }
                 ScrollView {
                     VStack(spacing:0) {
                         if let b = (r.home ? r.active : lastCover), r.filter == .all && r.query.clean.isEmpty { ResumeCard(r:r,book:b).padding(.bottom,25) }
@@ -182,11 +193,11 @@ struct LibraryHome: View {
                         if r.books.isEmpty {
                             VStack(spacing:15) {
                                 Image(systemName:"books.vertical").font(.system(size:32,weight:.light)).foregroundStyle(Color.pine)
-                                Text(!r.query.isEmpty ? tr("没有匹配的文档") : r.filter == .starred ? tr("右键点击文档即可加星标") : tr("拖入 PDF，或按 ⌘O 导入文档")).foregroundStyle(Color.muted)
+                                Text(!r.query.isEmpty ? tr("没有匹配的文档") : r.filter == .starred ? tr("右键点击文档即可加星标") : tr("拖入 PDF 或文件夹，按原目录整理","Drop PDFs or folders here to keep their structure")).foregroundStyle(Color.muted)
                             }.padding(.vertical,80)
                         } else {
                             LazyVGrid(columns:grid ? [GridItem(.adaptive(minimum:214),spacing:20)] : [GridItem(.flexible())],alignment:.leading,spacing:grid ? 25 : 5) {
-                                ForEach(r.books) { b in ShelfItem(r:r,book:b,grid:grid) }
+                                ForEach(r.books) { b in ShelfItem(r:r,book:b,grid:grid,tree:tree) }
                             }
                         }
                     }.padding(.horizontal,33).padding(.bottom,36)
@@ -194,5 +205,32 @@ struct LibraryHome: View {
             }
         }.background(Color.white)
         .onChange(of:r.activeID,initial:true) { _,_ in if r.home { lastCover = r.active } }
+    }
+}
+
+struct ImportReportView: View {
+    let report: ImportSummary
+    let close: () -> Void
+    @State private var expanded = false
+    var body: some View {
+        HStack(spacing:10) {
+            Image(systemName:report.failures.isEmpty ? "checkmark.circle" : "exclamationmark.circle")
+            VStack(alignment:.leading,spacing:4) {
+                Text(report.description)
+                if !report.failures.isEmpty {
+                    DisclosureGroup(tr("\(report.failures.count) 项未导入","\(report.failures.count) skipped"),isExpanded:$expanded) {
+                        ScrollView {
+                            Text(report.failures.joined(separator:"\n")).textSelection(.enabled)
+                                .frame(maxWidth:.infinity,alignment:.leading).foregroundStyle(Color.muted)
+                        }.frame(maxHeight:92)
+                    }
+                }
+            }
+            Spacer()
+            Glyph("xmark",tr("关闭","Dismiss"),size:12,close)
+        }
+        .font(.system(size:13)).foregroundStyle(Color.pine)
+        .padding(.leading,15).padding(.trailing,8).padding(.vertical,7)
+        .background(Color(0xEEF6F1),in:RoundedRectangle(cornerRadius:11))
     }
 }
