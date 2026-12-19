@@ -207,6 +207,54 @@ nav {
   margin-bottom: 3px;
   border-radius: 9px;
 }
+.folder .row {
+  padding-left: calc(13px + var(--depth, 0) * 14px);
+}
+.folder .disclosure {
+  position: absolute;
+  left: calc(1px + var(--depth, 0) * 14px);
+  height: 30px;
+  width: 19px;
+  padding: 0;
+  color: var(--muted);
+}
+.folder .disclosure svg {
+  width: 13px;
+  height: 13px;
+}
+.folder .disclosure + .row {
+  padding-left: calc(21px + var(--depth, 0) * 14px);
+}
+#shelf h1 {
+  min-width: 0;
+  flex-shrink: 3;
+}
+#shelf > header .tool {
+  color: var(--green);
+}
+.import-report {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  color: var(--green);
+  background: #eef6f1;
+  border-radius: 11px;
+  margin: 0 0 18px;
+  padding: 7px 12px 7px 16px;
+  font-size: 13px;
+}
+.import-report > div {
+  flex: 1;
+  min-width: 0;
+}
+.import-report details {
+  padding: 0;
+  margin: 4px 0 0;
+  overflow-wrap: anywhere;
+}
+.import-report details div {
+  padding: 7px 0;
+}
 .folder.active {
   background: #dfebe5;
   color: var(--green);

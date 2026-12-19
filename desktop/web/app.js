@@ -23,7 +23,18 @@ import { parse, importBook } from './document.js';
 import { Reader } from './reader.js';
 import { Assistant } from './assistant.js';
 
+import {
+  groupTree,
+  ensurePath,
+  sameName,
+  moveChildrenUp,
+  droppedFiles,
+  selectedFiles,
+} from './folders.js';
+
 const home = $('#library');
+const collapsed = new Set();
+let summary = null;
 let library,
   reader,
   ai,
@@ -80,7 +91,10 @@ function nameForm(item, kind, assign) {
     async (form) => {
       const name = form.get('title').trim();
       if (!name) throw Error(t('名称不能为空。', 'Enter a name.'));
-      if (!book && library.groups.some((g) => g !== item && g.name === name))
+      if (
+        !book &&
+        library.groups.some((g) => g !== item && g.parent === item?.parent && sameName(g.name, name))
+      )
         throw Error(t('已有同名分组。', 'This group already exists.'));
       if (book) item.title = name;
       else if (item) Object.assign(item, { name, color: shade });
@@ -126,9 +140,13 @@ function groupMenu(target, g) {
       if (act === 'edit') return nameForm(g, 'group');
       confirmAction(
         t('删除分组', 'Delete group') + ' “' + g.name + '”',
-        t('组内文档会保留在「全部文档」中。', 'Your documents will remain in All Documents.'),
+        t(
+          '子分组会上移一级，文档和标注都会保留。',
+          'Subgroups move up one level. Documents and annotations are kept.',
+        ),
         async () => {
           for (const b of library.books) b.groups = b.groups.filter((id) => id !== g.id);
+          moveChildrenUp(library.groups, g);
           library.groups = library.groups.filter((x) => x !== g);
           if (scope === g.id) scope = 'all';
           await write();
@@ -139,6 +157,7 @@ function groupMenu(target, g) {
   );
 }
 function bookMenu(target, book) {
+  const tree = groupTree(library.groups);
   const html =
     option(
       'star',
@@ -151,7 +170,7 @@ function bookMenu(target, book) {
     t('添加到分组', 'Groups') +
     '</small>' +
     library.groups
-      .map((g) => option(g.id, book.groups.includes(g.id) ? 'Check' : 'Folder', g.name))
+      .map((g) => option(g.id, book.groups.includes(g.id) ? 'Check' : 'Folder', tree.label(g.id)))
       .join('') +
     option('add', 'FolderPlus', t('新建分组…', 'New group…')) +
     '<hr>' +
@@ -209,13 +228,28 @@ function open(book, initialPassword) {
       if (e.message !== 'Cancelled') problem(e);
     });
 }
-function nav(id, label, symbol, num, color) {
+function nav(id, label, symbol, num, color, depth = 0, branch = false, path = label) {
+  const disclosure = branch
+    ? '<button class="disclosure" data-act="collapse" aria-expanded="' +
+      !collapsed.has(id) +
+      '" aria-label="' +
+      esc(t('展开或折叠 ', 'Expand or collapse ') + label) +
+      '">' +
+      icon(collapsed.has(id) ? 'ChevronRight' : 'ChevronDown') +
+      '</button>'
+    : '';
   return (
     '<div data-scope="' +
     id +
     '" class="folder ' +
     (id === scope ? 'active' : '') +
-    '"><button class="row" ' +
+    '" style="--depth:' +
+    Math.min(depth, 5) +
+    '" title="' +
+    esc(path) +
+    '">' +
+    disclosure +
+    '<button class="row" ' +
     (color ? 'style="--folder:' + color + '"' : '') +
     '>' +
     icon(symbol) +
@@ -228,10 +262,11 @@ function nav(id, label, symbol, num, color) {
     '</div>'
   );
 }
-function card(b) {
+function card(b, tree) {
+  const membership = b.groups.find((id) => tree.contains(scope, id)) ?? b.groups[0];
   const meta = [
     count(b.pages, '页', 'page'),
-    group(b.groups[0])?.name,
+    group(membership)?.name,
     b.marks.length && count(b.marks.length, '条标注', 'annotation'),
   ].filter(Boolean);
   return (
@@ -254,22 +289,24 @@ function card(b) {
     '</small></div></article>'
   );
 }
-function filtered() {
+function filtered(tree) {
   let books = library.books.filter(
     (b) =>
-      (scope === 'all' || (scope === 'starred' ? b.star : b.groups.includes(scope))) &&
+      (scope === 'all' ||
+        (scope === 'starred' ? b.star : b.groups.some((id) => tree.contains(scope, id)))) &&
       b.title.toLowerCase().includes(query.trim().toLowerCase()),
   );
   if (library.byName) books.sort((a, b) => a.title.localeCompare(b.title));
   return books;
 }
 function renderShelf() {
-  const books = filtered(),
+  const tree = groupTree(library.groups),
+    books = filtered(tree),
     b = current();
   $('#total').textContent = books.length;
   $('#resume').hidden = !b || scope !== 'all' || !!query;
   $('#books').innerHTML = books.length
-    ? books.map(card).join('')
+    ? books.map((book) => card(book, tree)).join('')
     : '<div class="noBooks">' +
       icon('Library') +
       '<p>' +
@@ -277,17 +314,52 @@ function renderShelf() {
         ? t('没有匹配的文档', 'No matching documents')
         : scope === 'starred'
           ? t('右键文档可添加星标', 'Right-click a document to star it')
-          : t('拖入 PDF，或按 Ctrl+O 导入', 'Drop PDFs here or press Ctrl+O to import')) +
+          : t('拖入 PDF 或文件夹，按原目录整理', 'Drop PDFs or folders here to keep their structure')) +
       '</p></div>';
 }
 const heroResize = new ResizeObserver((entries) => {
   for (const { target, contentRect } of entries) if (contentRect.width > 0) hills(target);
 });
+function importReport() {
+  if (!summary) return '';
+  const { added, reused, created, failed } = summary;
+  const line =
+    added + reused === 0 && !failed.length
+      ? t('文件夹中没有 PDF', 'No PDFs in this folder')
+      : t(
+          '新增 ' + added + ' 篇　·　重复 ' + reused + ' 次　·　新建 ' + created + ' 个分组',
+          added +
+            (added === 1 ? ' new PDF · ' : ' new PDFs · ') +
+            reused +
+            (reused === 1 ? ' duplicate · ' : ' duplicates · ') +
+            created +
+            (created === 1 ? ' new group' : ' new groups'),
+        );
+  const errors = failed.length
+    ? '<details><summary>' +
+      t(failed.length + ' 项未导入', failed.length + ' skipped') +
+      '</summary><div>' +
+      failed.map(esc).join('<br>') +
+      '</div></details>'
+    : '';
+  return (
+    '<aside class="import-report" role="status">' +
+    icon(failed.length ? 'FileSearch' : 'Check') +
+    '<div>' +
+    line +
+    errors +
+    '</div>' +
+    tool('dismiss-import', 'X', t('关闭', 'Dismiss')) +
+    '</aside>'
+  );
+}
 function drawHome() {
+  const tree = groupTree(library.groups, library.books, collapsed);
+  const navScroll = $('#library nav')?.scrollTop || 0;
   const b = current(),
     all = t('全部文档', 'All Documents'),
     starred = t('星标文档', 'Starred');
-  const name = group(scope)?.name || (scope === 'starred' ? starred : all);
+  const name = tree.label(scope) || (scope === 'starred' ? starred : all);
   const top = $('#shelf')?.scrollTop || 0;
   home.innerHTML =
     '<aside class="libraryRail"><div class="brand"><img src="icon.png" alt="">RPDF</div><nav>' +
@@ -297,14 +369,17 @@ function drawHome() {
     t('分组', 'Groups') +
     tool('newGroup', 'Plus', t('新建分组', 'New group')) +
     '</div>' +
-    library.groups
-      .map((g) =>
+    tree.visible
+      .map(({ group: g, depth, branch }) =>
         nav(
           g.id,
           g.name,
           'Folder',
-          library.books.filter((x) => x.groups.includes(g.id)).length,
+          tree.counts.get(g.id) || 0,
           shades[g.color],
+          depth,
+          branch,
+          tree.label(g.id),
         ),
       )
       .join('') +
@@ -329,10 +404,12 @@ function drawHome() {
     '" value="' +
     esc(query) +
     '"><small>Ctrl K</small></label>' +
+    tool('import-folder', 'FolderPlus', t('导入文件夹  Ctrl+Shift+O', 'Import folder  Ctrl+Shift+O')) +
     '<button class="primary" data-act="import">' +
     icon('Plus') +
     t('导入 PDF', 'Import PDF') +
     '</button></header>' +
+    importReport() +
     '<button id="resume" data-act="resume"><canvas></canvas>' +
     (b
       ? '<div><span>' +
@@ -365,6 +442,7 @@ function drawHome() {
   heroResize.observe($('#resume canvas'));
   renderShelf();
   $('#shelf').scrollTop = top;
+  $('#library nav').scrollTop = navScroll;
   $('#query').oninput = (e) => {
     query = e.target.value;
     renderShelf();
@@ -383,6 +461,18 @@ home.onclick = (e) => {
     tile = e.target.closest('[data-id]');
   if (region) {
     const id = region.dataset.scope;
+    if (b?.dataset.act === 'collapse') {
+      if (collapsed.has(id)) collapsed.delete(id);
+      else {
+        collapsed.add(id);
+        if (groupTree(library.groups).contains(id, scope)) {
+          scope = id;
+          query = '';
+        }
+      }
+      drawHome();
+      return;
+    }
     if (b) return groupMenu(b, group(id));
     scope = id;
     query = '';
@@ -404,6 +494,12 @@ home.onclick = (e) => {
       return ai.settings();
     case 'newGroup':
       return nameForm(null, 'group');
+    case 'dismiss-import':
+      summary = null;
+      $('.import-report')?.remove();
+      return;
+    case 'import-folder':
+      return $('#folders').click();
     case 'import':
       return $('#files').click();
     case 'resume':
@@ -487,7 +583,7 @@ document.addEventListener('drop', (e) => {
     dragID = '';
     return;
   }
-  if (!$('dialog[open]')) importFiles([...e.dataTransfer.files], id);
+  if (!busy && !$('dialog[open]')) importFiles(droppedFiles(e.dataTransfer), id);
 });
 document.addEventListener('pointerdown', (e) => {
   if (!e.target.closest('#popup')) $('#popup').hidden = true;
@@ -503,7 +599,7 @@ document.addEventListener('keydown', (e) => {
   const k = e.key.toLowerCase();
   if (e.ctrlKey || e.metaKey) {
     const always = {
-      o: () => $('#files').click(),
+      o: () => $(e.shiftKey ? '#folders' : '#files').click(),
       ',': () => ai.settings(),
       k: () => {
         reader.home();
@@ -526,44 +622,96 @@ document.addEventListener('keydown', (e) => {
   if (home.hidden) reader.key(e);
 });
 
-async function importFiles(files, folder = scope) {
-  if (!library || busy || !files.length) return;
+async function importFiles(input, folder = scope) {
+  if (!library || busy) return;
   busy = true;
-  let first = null,
-    firstPassword;
-  const failed = [];
   try {
-    toast(t('正在导入 PDF…', 'Importing PDFs…'), 30000);
-    for (const file of files) {
+    toast(t('正在整理文档…', 'Organizing documents…'), 30000);
+    const { items, directory, failed } = Array.isArray(input) ? selectedFiles(input) : await input;
+    const results = [];
+    let processed = 0;
+    let firstPassword;
+    for (const { file, path } of items) {
       try {
-        if (!/\.pdf$/i.test(file.name)) throw Error('PDF only');
         const bytes = new Uint8Array(await file.arrayBuffer());
         const added = await importBook(bytes, file.name.replace(/\.pdf$/i, ''), async (wrong) => {
           const pass = await reader.password(wrong);
-          if (!first) firstPassword = pass;
+          if (!results.length) firstPassword = pass;
           return pass;
         });
-        let b = library.books.find((b) => b.id === added.id);
-        if (!b) {
-          b = added;
-          library.books.unshift(b);
-        }
-        if (group(folder) && !b.groups.includes(folder)) b.groups.push(folder);
-        if (folder === 'starred') b.star = true;
-        first ??= b;
+        results.push({ added, path });
       } catch (e) {
-        if (e.message !== 'Cancelled') failed.push(file.name);
+        if (directory || e.message !== 'Cancelled') failed.push([...path, file.name].join('/'));
       }
+      processed++;
+      if (items.length > 5 && (processed === 1 || processed % 5 === 0))
+        toast(t('正在导入 ', 'Importing ') + processed + ' / ' + items.length, 30000);
     }
     $('#toast').hidden = true;
-    if (first) {
-      await write();
-      query = '';
-      scope = folder || 'all';
-      drawHome();
-      open(first, firstPassword);
+    const oldGroups = library.groups.slice(),
+      oldBooks = library.books.slice();
+    const prior = new Map(),
+      books = new Map(oldBooks.map((book) => [book.id, book]));
+    const roots = new Set(),
+      fresh = [];
+    for (const { added, path } of results) {
+      let book = books.get(added.id);
+      if (!book) {
+        book = added;
+        books.set(book.id, book);
+        fresh.push(book);
+      } else if (!prior.has(book))
+        prior.set(book, { groups: [...book.groups], star: book.star, sample: book.sample });
+      if (book.sample && directory) book.sample = false;
+      let destination = folder;
+      if (path.length) {
+        const { root, leaf } = ensurePath(library.groups, path, (name, parent) => ({
+          id: uid(),
+          name,
+          parent,
+          color: group(parent)?.color ?? library.groups.length % shades.length,
+        }));
+        roots.add(root);
+        destination = leaf;
+      }
+      if (group(destination) && !book.groups.includes(destination)) book.groups.push(destination);
+      if (!path.length && folder === 'starred') book.star = true;
     }
-    if (failed.length) toast(t('无法导入 ', 'Unable to import ') + failed.join(', '), 4500);
+    library.books = fresh.concat(oldBooks);
+    if (results.length) {
+      try {
+        await write();
+      } catch (e) {
+        library.books = oldBooks;
+        library.groups = oldGroups;
+        for (const [book, values] of prior) Object.assign(book, values);
+        throw e;
+      }
+    }
+    if (directory) {
+      summary = {
+        added: fresh.length,
+        reused: results.length - fresh.length,
+        created: library.groups.length - oldGroups.length,
+        failed,
+      };
+      for (const root of roots) collapsed.delete(root);
+      scope = roots.size === 1 && results.every((r) => r.path.length) ? [...roots][0] : 'all';
+      query = '';
+      reader.home();
+      drawHome();
+      $('#shelf').scrollTop = 0;
+      $('#library .active')?.scrollIntoView({ block: 'nearest' });
+    } else {
+      if (results.length) {
+        summary = null;
+        query = '';
+        scope = folder || 'all';
+        drawHome();
+        open(books.get(results[0].added.id), firstPassword);
+      }
+      if (failed.length) toast(t('无法导入 ', 'Unable to import ') + failed.join(', '), 4500);
+    }
   } catch (e) {
     problem(e);
   } finally {
@@ -571,6 +719,11 @@ async function importFiles(files, folder = scope) {
     if (requested) receivePDFs();
   }
 }
+$('#folders').onchange = (e) => {
+  const files = [...e.target.files];
+  if (files.length) importFiles(selectedFiles(files, true));
+  e.target.value = '';
+};
 $('#files').onchange = (e) => {
   importFiles([...e.target.files]);
   e.target.value = '';
@@ -631,7 +784,7 @@ async function startup() {
     await write();
   }
   initLang(library.language);
-  $('#drop span').textContent = t('放开以导入 PDF', 'Drop to import PDFs');
+  $('#drop span').textContent = t('放开以导入 PDF 或文件夹', 'Drop to import PDFs or folders');
   ai = new Assistant(library, write);
   reader = new Reader(library, write, ai, drawHome, bookMenu);
   ai.reader = reader;

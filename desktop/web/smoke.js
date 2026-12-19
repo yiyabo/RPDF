@@ -6,7 +6,7 @@ import { readPDF } from './store.js';
 import { send } from './provider.js';
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-export async function smoke({ library, reader, ai, write, drawHome, initLang }) {
+export async function smoke({ library, reader, ai, write, drawHome, initLang, importFiles }) {
   const checked = [];
   const assert = (test, label) => {
     if (!test) throw Error(label + ' after ' + checked.join(', '));
@@ -53,6 +53,11 @@ export async function smoke({ library, reader, ai, write, drawHome, initLang }) 
         'persisted marks and groups after restart',
       );
       assert(hills.marks[0].lines.length > 1, 'persisted line geometry');
+      const restored = library.groups.find((g) => g.name === 'Archive');
+      assert(
+        restored && library.groups.some((g) => g.parent === restored.id && hills.groups.includes(g.id)),
+        'restored nested folder membership',
+      );
       if (native) {
         await ai.full.show();
         assert(ai.full.engine?.ready && !ai.full.installing, 'XeLaTeX ready on restart');
@@ -274,6 +279,37 @@ export async function smoke({ library, reader, ai, write, drawHome, initLang }) 
       $('#full-dialog').close();
     }
     reader.home();
+    const fixture = (name) => ({
+      name: 'copy.PDF',
+      webkitRelativePath: 'Archive/' + name + '/copy.PDF',
+      arrayBuffer: () => readPDF(hills.id),
+    });
+    const files = [
+      fixture('Theory'),
+      fixture('Data'),
+      { name: 'ignored.txt', webkitRelativePath: 'Archive/ignored.txt' },
+    ];
+    await importFiles(files);
+    const folders = library.groups.length;
+    await importFiles(files);
+    const root = library.groups.find((g) => g.name === 'Archive');
+    assert(
+      root && library.groups.length === folders && library.books.length === 3 && !reader.active,
+      'folder reimport is idempotent',
+    );
+    assert(
+      library.groups.filter((g) => g.parent === root.id && hills.groups.includes(g.id)).length === 2 &&
+        $('#total').textContent === '1',
+      'one PDF in two branches counted once',
+    );
+    const flip = () => $('#library .folder.active [data-act=collapse]').click();
+    flip();
+    assert(!$('#library [title="Archive / Data"]'), 'collapse imported folders');
+    flip();
+    assert(
+      $('#library [title="Archive / Data"]') && $('.import-report'),
+      'expand imported folders and show report',
+    );
     const g = { id: 'smoke', name: 'Smoke group', color: 1 };
     library.groups.push(g);
     hills.groups.push(g.id);
