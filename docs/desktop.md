@@ -1,6 +1,6 @@
 # RPDF for Windows and Linux
 
-[Download RPDF 2.6.1](https://github.com/yiyabo/RPDF/releases/tag/v2.6.1) · [简体中文](#简体中文) · [Build and test](#build-and-test)
+[Download RPDF 2.6.2](https://github.com/yiyabo/RPDF/releases/tag/v2.6.2) · [简体中文](#简体中文) · [Build and test](#build-and-test)
 
 | Windows Server 2025 | Ubuntu 24.04 |
 | --- | --- |
@@ -13,7 +13,7 @@
 ## English
 
 - **Windows x64** — Run `Setup.exe` for a per-user installation, or unpack `Portable.zip` and open `RPDF.exe`. Both packages are unsigned and need a current Microsoft Edge WebView2 Runtime. The portable app keeps data in your Windows profile.
-- **Ubuntu 24.04 amd64** — From the download directory, run `sudo apt install ./RPDF-2.6.1-Linux-amd64.deb` and open RPDF from the applications menu. Alternatively, unpack the tarball and run `./RPDF/rpdf`. The tarball also requires the [system libraries listed in the package](../desktop/tools/linux.sh), including WebKitGTK 4.1.
+- **Ubuntu 24.04 amd64** — From the download directory, run `sudo apt install ./RPDF-2.6.2-Linux-amd64.deb` and open RPDF from the applications menu. Alternatively, unpack the tarball and run `./RPDF/rpdf`. The tarball also requires the [system libraries listed in the package](../desktop/tools/linux.sh), including WebKitGTK 4.1.
 - **Other systems** — The desktop packages target x86-64. Testing uses Windows Server 2025 and Ubuntu 24.04 on hosted runners. Other Windows desktops, Linux distributions and display configurations may differ. The [macOS version](../README.md) has its own implementation and library.
 
 On the main branch, drop a folder into the library or press **Ctrl+Shift+O** to [import its PDF subfolders](../README.md#import-a-folder). The report shows new papers, duplicates, new groups and skipped files. A selected parent folder is presented as sections in the main library, so child categories remain visible beside their papers.
@@ -46,7 +46,7 @@ For scanned pages, use Vision with an image-capable model. Text-only features ne
 ## 简体中文
 
 - **Windows x64**　运行 `Setup.exe` 安装到当前用户，或解压 `Portable.zip` 后打开 `RPDF.exe`。两个包都需要较新的 WebView2 运行时，暂未做代码签名。免安装版的文库也保存在 Windows 用户目录下。
-- **Ubuntu 24.04 amd64**　在下载目录执行 `sudo apt install ./RPDF-2.6.1-Linux-amd64.deb`，然后在应用菜单打开 RPDF。也可以解压压缩包运行 `./RPDF/rpdf`。压缩包同样依赖 WebKitGTK 4.1 等[系统库](../desktop/tools/linux.sh)。
+- **Ubuntu 24.04 amd64**　在下载目录执行 `sudo apt install ./RPDF-2.6.2-Linux-amd64.deb`，然后在应用菜单打开 RPDF。也可以解压压缩包运行 `./RPDF/rpdf`。压缩包同样依赖 WebKitGTK 4.1 等[系统库](../desktop/tools/linux.sh)。
 - **测试范围**　云端测试环境为 Windows Server 2025 和 Ubuntu 24.04，架构均为 x86-64。其他 Windows 桌面版本、Linux 发行版和显示环境可能有差异。[Mac 版](../README.zh-CN.md)继续使用原生实现，各平台文库互不同步。
 
 使用主分支构建时，可把文件夹拖进文库或按 **Ctrl+Shift+O** [保留目录分组](../README.zh-CN.md#导入文件夹)。导入后会显示新增文档、重复文件、新分组和未导入的条目。选中有子目录的父分组后，中间文库会按子分类分段展示论文。

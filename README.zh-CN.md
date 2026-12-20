@@ -1,6 +1,6 @@
 # RPDF
 
-[English](README.md) · [下载 RPDF 2.6.1](https://github.com/yiyabo/RPDF/releases/tag/v2.6.1) · [全文翻译](#全文翻译) · [界面预览](#界面预览) · [接入模型](#接入模型) · [编译与验证](#编译与验证)
+[English](README.md) · [下载 RPDF 2.6.2](https://github.com/yiyabo/RPDF/releases/tag/v2.6.2) · [全文翻译](#全文翻译) · [界面预览](#界面预览) · [接入模型](#接入模型) · [编译与验证](#编译与验证)
 
 一款适用于 macOS、Windows 和 Linux 的 PDF 阅读器。把论文放进分组，划下重点，点批注回到原文。平时可以离线阅读，接上自己的模型后，可以翻译选文，也可以把整篇论文排成中英文对照版。
 
@@ -10,17 +10,17 @@
 
 | 系统 | 安装包 | 压缩包 |
 | --- | --- | --- |
-| macOS 14 及以上 · Apple Silicon | [DMG](https://github.com/yiyabo/RPDF/releases/download/v2.6.1/RPDF-2.6.1-macOS-arm64.dmg) | [ZIP](https://github.com/yiyabo/RPDF/releases/download/v2.6.1/RPDF-2.6.1-macOS-arm64.zip) |
-| Windows · x64 | [EXE 安装版](https://github.com/yiyabo/RPDF/releases/download/v2.6.1/RPDF-2.6.1-Windows-x64-Setup.exe) | [ZIP 免安装版](https://github.com/yiyabo/RPDF/releases/download/v2.6.1/RPDF-2.6.1-Windows-x64-Portable.zip) |
-| Ubuntu 24.04 · amd64 | [DEB](https://github.com/yiyabo/RPDF/releases/download/v2.6.1/RPDF-2.6.1-Linux-amd64.deb) | [tar.gz](https://github.com/yiyabo/RPDF/releases/download/v2.6.1/RPDF-2.6.1-Linux-x64.tar.gz) |
+| macOS 14 及以上 · Apple Silicon | [DMG](https://github.com/yiyabo/RPDF/releases/download/v2.6.2/RPDF-2.6.2-macOS-arm64.dmg) | [ZIP](https://github.com/yiyabo/RPDF/releases/download/v2.6.2/RPDF-2.6.2-macOS-arm64.zip) |
+| Windows · x64 | [EXE 安装版](https://github.com/yiyabo/RPDF/releases/download/v2.6.2/RPDF-2.6.2-Windows-x64-Setup.exe) | [ZIP 免安装版](https://github.com/yiyabo/RPDF/releases/download/v2.6.2/RPDF-2.6.2-Windows-x64-Portable.zip) |
+| Ubuntu 24.04 · amd64 | [DEB](https://github.com/yiyabo/RPDF/releases/download/v2.6.2/RPDF-2.6.2-Linux-amd64.deb) | [tar.gz](https://github.com/yiyabo/RPDF/releases/download/v2.6.2/RPDF-2.6.2-Linux-x64.tar.gz) |
 
-[SHA-256 校验值](https://github.com/yiyabo/RPDF/releases/download/v2.6.1/SHA256SUMS.txt) · [Windows 和 Linux 安装、快捷键与备份说明](docs/desktop.md#简体中文)
+[SHA-256 校验值](https://github.com/yiyabo/RPDF/releases/download/v2.6.2/SHA256SUMS.txt) · [Windows 和 Linux 安装、快捷键与备份说明](docs/desktop.md#简体中文)
 
-Windows 版暂未签名，需要较新的 [WebView2 运行时](https://developer.microsoft.com/en-us/microsoft-edge/webview2/)。Ubuntu 用户在下载目录执行 `sudo apt install ./RPDF-2.6.1-Linux-amd64.deb` 即可。压缩包也需要相同的系统库。各平台的文库相互独立。
+Windows 版暂未签名，需要较新的 [WebView2 运行时](https://developer.microsoft.com/en-us/microsoft-edge/webview2/)。Ubuntu 用户在下载目录执行 `sudo apt install ./RPDF-2.6.2-Linux-amd64.deb` 即可。压缩包也需要相同的系统库。各平台的文库相互独立。
 
 ## 导入文件夹
 
-此功能已在 v2.6.1 之后的主分支加入。把一个文件夹拖入文库，或点「导入 PDF」旁的文件夹按钮。Mac 按 **⇧⌘O**，Windows 和 Linux 按 **Ctrl+Shift+O**。整个过程在本机完成，不用配置 AI。
+此功能已在 v2.6.2 之后的主分支加入。把一个文件夹拖入文库，或点「导入 PDF」旁的文件夹按钮。Mac 按 **⇧⌘O**，Windows 和 Linux 按 **Ctrl+Shift+O**。整个过程在本机完成，不用配置 AI。
 
 例如，拖入「论文集」后，`论文集/机器学习/综述` 和 `论文集/统计学/综述` 会分别保留。点「论文集」可以看所有子分组里的文档，同一篇只计一次。点左侧箭头可折叠分组。隐藏项、非 PDF 文件以及不含可读 PDF 的目录会跳过，导入结果中可以展开查看未导入的文件。进入一个有子目录的分组后，中间文库会按文件夹分段显示路径、数量和对应论文。同一篇论文在当前视图只显示一次。
 

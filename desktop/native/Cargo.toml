@@ -1,6 +1,6 @@
 [package]
 name = "rpdf"
-version = "2.6.1"
+version = "2.6.2"
 description = "A PDF reader for papers and notes"
 license = "MIT"
 edition = "2021"

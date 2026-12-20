@@ -1,6 +1,6 @@
 Unicode true
 Name "RPDF"
-OutFile "..\out\RPDF-2.6.1-Windows-x64-Setup.exe"
+OutFile "..\out\RPDF-2.6.2-Windows-x64-Setup.exe"
 RequestExecutionLevel user
 InstallDir "$LOCALAPPDATA\Programs\RPDF"
 Icon "..\native\icons\icon.ico"
@@ -24,7 +24,7 @@ Section "RPDF" SEC01
     WriteUninstaller "$INSTDIR\Uninstall.exe"
     CreateShortcut "$SMPROGRAMS\RPDF.lnk" "$INSTDIR\RPDF.exe"
     WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\RPDF" "DisplayName" "RPDF"
-    WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\RPDF" "DisplayVersion" "2.6.1"
+    WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\RPDF" "DisplayVersion" "2.6.2"
     WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\RPDF" "UninstallString" '"$INSTDIR\Uninstall.exe"'
     WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\RPDF" "DisplayIcon" "$INSTDIR\RPDF.exe"
 SectionEnd

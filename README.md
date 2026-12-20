@@ -1,6 +1,6 @@
 # RPDF
 
-[简体中文](README.zh-CN.md) · [Download RPDF 2.6.1](https://github.com/yiyabo/RPDF/releases/tag/v2.6.1) · [Translate a PDF](#translate-a-pdf) · [Screenshots](#screenshots) · [Build from source](#build-from-source)
+[简体中文](README.zh-CN.md) · [Download RPDF 2.6.2](https://github.com/yiyabo/RPDF/releases/tag/v2.6.2) · [Translate a PDF](#translate-a-pdf) · [Screenshots](#screenshots) · [Build from source](#build-from-source)
 
 RPDF is a PDF reader for macOS, Windows and Linux. Group papers by project, highlight a passage across pages and jump from a note back to the text. Read offline or connect your own model to translate a selection or a whole paper.
 
@@ -10,17 +10,17 @@ RPDF is a PDF reader for macOS, Windows and Linux. Group papers by project, high
 
 | System | Installer | Archive |
 | --- | --- | --- |
-| macOS 14+ · Apple Silicon | [DMG](https://github.com/yiyabo/RPDF/releases/download/v2.6.1/RPDF-2.6.1-macOS-arm64.dmg) | [ZIP](https://github.com/yiyabo/RPDF/releases/download/v2.6.1/RPDF-2.6.1-macOS-arm64.zip) |
-| Windows · x64 | [Setup EXE](https://github.com/yiyabo/RPDF/releases/download/v2.6.1/RPDF-2.6.1-Windows-x64-Setup.exe) | [Portable ZIP](https://github.com/yiyabo/RPDF/releases/download/v2.6.1/RPDF-2.6.1-Windows-x64-Portable.zip) |
-| Ubuntu 24.04 · amd64 | [DEB](https://github.com/yiyabo/RPDF/releases/download/v2.6.1/RPDF-2.6.1-Linux-amd64.deb) | [Tarball](https://github.com/yiyabo/RPDF/releases/download/v2.6.1/RPDF-2.6.1-Linux-x64.tar.gz) |
+| macOS 14+ · Apple Silicon | [DMG](https://github.com/yiyabo/RPDF/releases/download/v2.6.2/RPDF-2.6.2-macOS-arm64.dmg) | [ZIP](https://github.com/yiyabo/RPDF/releases/download/v2.6.2/RPDF-2.6.2-macOS-arm64.zip) |
+| Windows · x64 | [Setup EXE](https://github.com/yiyabo/RPDF/releases/download/v2.6.2/RPDF-2.6.2-Windows-x64-Setup.exe) | [Portable ZIP](https://github.com/yiyabo/RPDF/releases/download/v2.6.2/RPDF-2.6.2-Windows-x64-Portable.zip) |
+| Ubuntu 24.04 · amd64 | [DEB](https://github.com/yiyabo/RPDF/releases/download/v2.6.2/RPDF-2.6.2-Linux-amd64.deb) | [Tarball](https://github.com/yiyabo/RPDF/releases/download/v2.6.2/RPDF-2.6.2-Linux-x64.tar.gz) |
 
-[SHA-256 checksums](https://github.com/yiyabo/RPDF/releases/download/v2.6.1/SHA256SUMS.txt) · [Windows and Linux installation, shortcuts and data locations](docs/desktop.md)
+[SHA-256 checksums](https://github.com/yiyabo/RPDF/releases/download/v2.6.2/SHA256SUMS.txt) · [Windows and Linux installation, shortcuts and data locations](docs/desktop.md)
 
-Windows builds are unsigned and require a current [WebView2 Runtime](https://developer.microsoft.com/en-us/microsoft-edge/webview2/). On Ubuntu, run `sudo apt install ./RPDF-2.6.1-Linux-amd64.deb`. The tarball requires the same shared libraries. Each platform keeps its own local library.
+Windows builds are unsigned and require a current [WebView2 Runtime](https://developer.microsoft.com/en-us/microsoft-edge/webview2/). On Ubuntu, run `sudo apt install ./RPDF-2.6.2-Linux-amd64.deb`. The tarball requires the same shared libraries. Each platform keeps its own local library.
 
 ## Import a folder
 
-Available on the main branch after v2.6.1. Drop a folder onto the library or use **⇧⌘O** on Mac and **Ctrl+Shift+O** on Windows or Linux. RPDF mirrors the folder names and nesting locally. This works offline without an AI provider.
+Available on the main branch after v2.6.2. Drop a folder onto the library or use **⇧⌘O** on Mac and **Ctrl+Shift+O** on Windows or Linux. RPDF mirrors the folder names and nesting locally. This works offline without an AI provider.
 
 For example, dropping `Papers` with `Papers/Methods/Review` and `Papers/Statistics/Review` creates two separate Review groups. Click Papers to see every paper in the tree once, or use the arrows to collapse branches. RPDF skips hidden entries, non-PDF files and folders without readable PDFs. The import report lists any unreadable PDFs. When a group has subfolders, the main library shows the papers in folder sections with their path and count. Each paper appears once in the visible section list.
 
