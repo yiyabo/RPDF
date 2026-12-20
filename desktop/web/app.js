@@ -25,6 +25,7 @@ import { Assistant } from './assistant.js';
 
 import {
   groupTree,
+  shelfSections,
   ensurePath,
   sameName,
   moveChildrenUp,
@@ -35,6 +36,7 @@ import {
 const home = $('#library');
 const collapsed = new Set();
 let summary = null;
+const collapsedSections = new Set();
 let library,
   reader,
   ai,
@@ -302,11 +304,12 @@ function filtered(tree) {
 function renderShelf() {
   const tree = groupTree(library.groups),
     books = filtered(tree),
+    sections = shelfSections(library.groups, books, scope),
     b = current();
   $('#total').textContent = books.length;
   $('#resume').hidden = !b || scope !== 'all' || !!query;
-  $('#books').innerHTML = books.length
-    ? books.map((book) => card(book, tree)).join('')
+  $('#books').innerHTML = sections.length
+    ? sections.map((section) => sectionMarkup(section, tree)).join('')
     : '<div class="noBooks">' +
       icon('Library') +
       '<p>' +
@@ -316,6 +319,23 @@ function renderShelf() {
           ? t('右键文档可添加星标', 'Right-click a document to star it')
           : t('拖入 PDF 或文件夹，按原目录整理', 'Drop PDFs or folders here to keep their structure')) +
       '</p></div>';
+}
+
+function sectionMarkup(section, tree) {
+  const isCollapsed = collapsedSections.has(section.id);
+  return (
+    '<section class="bookSection" data-section="' + esc(section.id) + '">' +
+    '<div class="sectionHeading" data-scope="' + esc(section.folder?.id || '') + '">' +
+    '<button class="sectionDisclosure" data-act="collapse-section" aria-expanded="' + !isCollapsed + '">' +
+    icon(isCollapsed ? 'ChevronRight' : 'ChevronDown') +
+    '</button><div class="sectionFolderIcon">' + icon(section.folder ? 'Folder' : 'Library') +
+    '</div><div class="sectionHeadingText"><b>' + esc(section.title) + '</b>' +
+    (section.path && section.path !== section.title ? '<small>' + esc(section.path) + '</small>' : '') +
+    '</div><span>' + section.books.length + '</span></div>' +
+    '<div class="sectionBooks ' + (library.list ? 'rows' : 'tiles') + (isCollapsed ? ' collapsed' : '') + '">' +
+    (isCollapsed ? '' : section.books.map((book) => card(book, tree)).join('')) +
+    '</div></section>'
+  );
 }
 const heroResize = new ResizeObserver((entries) => {
   for (const { target, contentRect } of entries) if (contentRect.width > 0) hills(target);
@@ -461,6 +481,15 @@ home.onclick = (e) => {
     tile = e.target.closest('[data-id]');
   if (region) {
     const id = region.dataset.scope;
+    if (b?.dataset.act === 'collapse-section') {
+      const sectionID = e.target.closest('[data-section]')?.dataset.section;
+      if (sectionID) {
+        if (collapsedSections.has(sectionID)) collapsedSections.delete(sectionID);
+        else collapsedSections.add(sectionID);
+        renderShelf();
+      }
+      return;
+    }
     if (b?.dataset.act === 'collapse') {
       if (collapsed.has(id)) collapsed.delete(id);
       else {

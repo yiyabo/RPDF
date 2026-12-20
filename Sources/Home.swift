@@ -125,6 +125,97 @@ struct ShelfItem: View {
             .draggable(book.id.uuidString).help(book.title+tr(" · 拖到分组或右键管理"))
     }
 }
+
+struct LibrarySection: Identifiable {
+    let id: UUID
+    let folder: Grouping?
+    let title: String
+    let path: String
+    let books: [Book]
+}
+
+extension Reader {
+    func librarySections() -> [LibrarySection] {
+        let tree = FolderTree(shelf.folders)
+        let candidates = books
+        let current = filter.groupID
+        let targets: [Grouping]
+        let directTitle: String
+        if filter == .starred {
+            return candidates.isEmpty ? [] : [LibrarySection(id:UUID(),folder:nil,title:tr("星标文档","Starred"),path:"",books:candidates)]
+        } else if let current {
+            let children = shelf.folders.filter { $0.parent == current }
+            if children.isEmpty {
+                let folder = shelf.folders.first { $0.id == current }
+                return candidates.isEmpty ? [] : [LibrarySection(id:current,folder:folder,title:folder?.name ?? tr("文档","Documents"),path:tree.title(current),books:candidates)]
+            }
+            let folder = shelf.folders.first { $0.id == current }
+            directTitle = folder.map { _ in tr("当前分组","Current group") } ?? tr("当前分组","Current group")
+            targets = children
+        } else {
+            directTitle = ""
+            targets = shelf.folders.filter { $0.parent == nil }
+        }
+        var remaining = candidates
+        var result = [LibrarySection]()
+        if let current, candidates.contains(where: { $0.groups.contains(current) }) {
+            let folder = shelf.folders.first { $0.id == current }
+            let direct = candidates.filter { $0.groups.contains(current) }
+            let directIDs = Set(direct.map(\.id))
+            remaining.removeAll { directIDs.contains($0.id) }
+            result.append(LibrarySection(id:current,folder:folder,title:directTitle,path:tree.title(current),books:direct))
+        }
+        for folder in targets {
+            let selected = remaining.filter { book in
+                book.groups.contains { tree.includes($0,in:folder.id) }
+            }
+            guard !selected.isEmpty else { continue }
+            let selectedIDs = Set(selected.map(\.id))
+            remaining.removeAll { selectedIDs.contains($0.id) }
+            result.append(LibrarySection(id:folder.id,folder:folder,title:folder.name,path:tree.title(folder.id),books:selected))
+        }
+        if !remaining.isEmpty {
+            result.append(LibrarySection(id:UUID(),folder:nil,title:tr("未分类","Uncategorized"),path:"",books:remaining))
+        }
+        return result
+    }
+}
+
+struct LibrarySectionHeader: View {
+    @ObservedObject var reader: Reader
+    let section: LibrarySection
+    let collapsed: Bool
+    let toggle: () -> Void
+    var body: some View {
+        HStack(spacing:10) {
+            Image(systemName:section.folder == nil ? "tray.full" : "folder.fill")
+                .font(.system(size:14,weight:.medium)).foregroundStyle(Color.pine)
+                .frame(width:27,height:27).background(Color(0xE3F0EA),in:RoundedRectangle(cornerRadius:7))
+            VStack(alignment:.leading,spacing:2) {
+                Text(section.title).font(.system(size:15,weight:.semibold))
+                if !section.path.isEmpty && section.path != section.title {
+                    Text(section.path).font(.system(size:11.5)).foregroundStyle(Color.muted).lineLimit(1)
+                }
+            }
+            Text("\(section.books.count)").font(.system(size:12)).foregroundStyle(Color.muted).monospacedDigit()
+            Spacer()
+            Button {
+                toggle()
+            } label: {
+                Image(systemName:collapsed ? "chevron.right" : "chevron.down")
+                    .font(.system(size:11,weight:.semibold)).foregroundStyle(Color.muted)
+                    .frame(width:25,height:25)
+            }.buttonStyle(.plain).help(collapsed ? tr("展开分组","Expand group") : tr("折叠分组","Collapse group"))
+        }
+        .padding(.horizontal,12).frame(minHeight:46)
+        .background(Color(0xF4F7F4),in:RoundedRectangle(cornerRadius:10))
+        .contentShape(Rectangle())
+        .onTapGesture {
+            if let folder=section.folder { reader.filter = .group(folder.id); reader.query = "" }
+        }
+    }
+}
+
 struct LibraryHome: View {
     @ObservedObject var r: Reader
     @AppStorage("shelfGrid") var grid = true
@@ -161,6 +252,7 @@ struct LibraryHome: View {
     }
     var body: some View {
         let tree = FolderTree(r.shelf.folders)
+        let sections = r.librarySections()
         HStack(spacing:0) {
             LibraryPane(r:r)
             Color.divider.frame(width:1)
@@ -196,8 +288,8 @@ struct LibraryHome: View {
                                 Text(!r.query.isEmpty ? tr("没有匹配的文档") : r.filter == .starred ? tr("右键点击文档即可加星标") : tr("拖入 PDF 或文件夹，按原目录整理","Drop PDFs or folders here to keep their structure")).foregroundStyle(Color.muted)
                             }.padding(.vertical,80)
                         } else {
-                            LazyVGrid(columns:grid ? [GridItem(.adaptive(minimum:214),spacing:20)] : [GridItem(.flexible())],alignment:.leading,spacing:grid ? 25 : 5) {
-                                ForEach(r.books) { b in ShelfItem(r:r,book:b,grid:grid,tree:tree) }
+                            ForEach(sections) { section in
+                                LibrarySectionContent(reader:r,section:section,grid:grid,tree:tree)
                             }
                         }
                     }.padding(.horizontal,33).padding(.bottom,36)
@@ -205,6 +297,34 @@ struct LibraryHome: View {
             }
         }.background(Color.white)
         .onChange(of:r.activeID,initial:true) { _,_ in if r.home { lastCover = r.active } }
+    }
+}
+
+
+struct LibrarySectionContent: View {
+    @ObservedObject var reader: Reader
+    let section: LibrarySection
+    let grid: Bool
+    let tree: FolderTree
+    @State private var collapsed = false
+    var body: some View {
+        VStack(alignment:.leading,spacing:12) {
+            HStack(spacing:0) {
+                LibrarySectionHeader(reader:reader,section:section,collapsed:collapsed,toggle:{collapsed.toggle()})
+            }
+            if !collapsed {
+                if grid {
+                    LazyVGrid(columns:[GridItem(.adaptive(minimum:214),spacing:20)],alignment:.leading,spacing:25) {
+                        ForEach(section.books) { book in ShelfItem(r:reader,book:book,grid:true,tree:tree) }
+                    }
+                } else {
+                    LazyVStack(spacing:5) {
+                        ForEach(section.books) { book in ShelfItem(r:reader,book:book,grid:false,tree:tree) }
+                    }
+                }
+            }
+        }
+        .padding(.bottom,24)
     }
 }
 

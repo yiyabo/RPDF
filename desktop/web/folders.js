@@ -30,6 +30,9 @@ export function groupTree(groups, books = [], collapsed = new Set()) {
   return {
     visible,
     counts,
+    children(parent) {
+      return children.get(parent) || [];
+    },
     label(id) {
       return (paths.get(id) || []).map((p) => byId.get(p).name).join(' / ');
     },
@@ -37,6 +40,29 @@ export function groupTree(groups, books = [], collapsed = new Set()) {
       return paths.get(id)?.includes(scope) || false;
     },
   };
+}
+
+export function shelfSections(groups, books, scope) {
+  const tree = groupTree(groups, books);
+  if (scope === 'starred') return books.length ? [{ id:'starred', folder:null, title:'Starred', path:'', books }] : [];
+  const current = groups.find((g) => g.id === scope);
+  const targets = current ? tree.children(current.id) : groups.filter((g) => !g.parent);
+  const remaining = [...books], sections = [];
+  if (current && books.some((book) => book.groups.includes(current.id))) {
+    const direct = books.filter((book) => book.groups.includes(current.id));
+    const ids = new Set(direct.map((book) => book.id));
+    remaining.splice(0, remaining.length, ...remaining.filter((book) => !ids.has(book.id)));
+    sections.push({ id:current.id+'-direct', folder:current, title:current.name, path:tree.label(current.id), books:direct });
+  }
+  for (const folder of targets) {
+    const selected = remaining.filter((book) => book.groups.some((id) => tree.contains(folder.id, id)));
+    if (!selected.length) continue;
+    const ids = new Set(selected.map((book) => book.id));
+    remaining.splice(0, remaining.length, ...remaining.filter((book) => !ids.has(book.id)));
+    sections.push({ id:folder.id, folder, title:folder.name, path:tree.label(folder.id), books:selected });
+  }
+  if (remaining.length) sections.push({ id:'uncategorized', folder:null, title:'Uncategorized', path:'', books:remaining });
+  return sections;
 }
 
 export const sameName = (a, b) => a.normalize() === b.normalize();

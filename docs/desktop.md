@@ -16,7 +16,7 @@
 - **Ubuntu 24.04 amd64** — From the download directory, run `sudo apt install ./RPDF-2.6.1-Linux-amd64.deb` and open RPDF from the applications menu. Alternatively, unpack the tarball and run `./RPDF/rpdf`. The tarball also requires the [system libraries listed in the package](../desktop/tools/linux.sh), including WebKitGTK 4.1.
 - **Other systems** — The desktop packages target x86-64. Testing uses Windows Server 2025 and Ubuntu 24.04 on hosted runners. Other Windows desktops, Linux distributions and display configurations may differ. The [macOS version](../README.md) has its own implementation and library.
 
-On the main branch, drop a folder into the library or press **Ctrl+Shift+O** to [import its PDF subfolders](../README.md#import-a-folder). The report shows new papers, duplicates, new groups and skipped files.
+On the main branch, drop a folder into the library or press **Ctrl+Shift+O** to [import its PDF subfolders](../README.md#import-a-folder). The report shows new papers, duplicates, new groups and skipped files. A selected parent folder is presented as sections in the main library, so child categories remain visible beside their papers.
 
 Import or drop PDFs, then right-click a book to star it or add it to multiple groups. Drag over text and choose a color. Right-click any line in the highlight to remove the entire selection. Save an annotated copy to share your notes. Choose **Language** in the library to switch between English, Simplified Chinese and your system language.
 
@@ -49,7 +49,7 @@ For scanned pages, use Vision with an image-capable model. Text-only features ne
 - **Ubuntu 24.04 amd64**　在下载目录执行 `sudo apt install ./RPDF-2.6.1-Linux-amd64.deb`，然后在应用菜单打开 RPDF。也可以解压压缩包运行 `./RPDF/rpdf`。压缩包同样依赖 WebKitGTK 4.1 等[系统库](../desktop/tools/linux.sh)。
 - **测试范围**　云端测试环境为 Windows Server 2025 和 Ubuntu 24.04，架构均为 x86-64。其他 Windows 桌面版本、Linux 发行版和显示环境可能有差异。[Mac 版](../README.zh-CN.md)继续使用原生实现，各平台文库互不同步。
 
-使用主分支构建时，可把文件夹拖进文库或按 **Ctrl+Shift+O** [保留目录分组](../README.zh-CN.md#导入文件夹)。导入后会显示新增文档、重复文件、新分组和未导入的条目。
+使用主分支构建时，可把文件夹拖进文库或按 **Ctrl+Shift+O** [保留目录分组](../README.zh-CN.md#导入文件夹)。导入后会显示新增文档、重复文件、新分组和未导入的条目。选中有子目录的父分组后，中间文库会按子分类分段展示论文。
 
 导入 PDF 后，右键文档即可加星或放进多个分组。拖选文字后点色块高亮，右键任意一行可移除本次高亮。文库左下角的「语言」可切换中文、英文或跟随系统。
 

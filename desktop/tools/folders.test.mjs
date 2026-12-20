@@ -1,6 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { groupTree, ensurePath, moveChildrenUp, selectedFiles, droppedFiles } from '../web/folders.js';
+import {
+  groupTree,
+  shelfSections,
+  ensurePath,
+  moveChildrenUp,
+  selectedFiles,
+  droppedFiles,
+} from '../web/folders.js';
 
 test('a group path is relative to its parent and counts distinct papers', () => {
   const groups = [{ id: 'old', name: 'Existing' }];
@@ -9,7 +16,10 @@ test('a group path is relative to its parent and counts distinct papers', () => 
   const second = ensurePath(groups, ['Papers', 'B', 'Review'], create);
   assert.notEqual(first.leaf, second.leaf);
   assert.deepEqual(first, ensurePath(groups, ['Papers', 'A', 'Review'], create));
-  const books = [{ groups: [first.leaf, second.leaf] }, { groups: [first.root] }];
+  const books = [
+    { id: 'one', groups: [first.leaf, second.leaf] },
+    { id: 'two', groups: [first.root] },
+  ];
   const tree = groupTree(groups, books);
   assert.equal(tree.counts.get(first.root), 2);
   assert.equal(tree.counts.get(first.leaf), 1);
@@ -17,10 +27,47 @@ test('a group path is relative to its parent and counts distinct papers', () => 
   assert.equal(tree.contains(first.root, second.leaf), true);
   assert.equal(groupTree(groups, books, new Set([first.root])).visible.length, 2);
   assert.equal(tree.label('old'), 'Existing');
+  const sections = shelfSections(
+    groups,
+    [
+      { id: 'one', groups: [first.leaf] },
+      { id: 'two', groups: [second.leaf] },
+    ],
+    first.root,
+  );
+  assert.deepEqual(
+    sections.map((s) => s.title),
+    ['A', 'B'],
+  );
   const parent = groups.find((g) => g.name === 'A');
   ensurePath(groups, ['Papers', 'Review'], create);
   moveChildrenUp(groups, parent);
   assert.equal(groupTree(groups).label(first.leaf), 'Papers / Review (2)');
+});
+
+test('folder sections show a paper once and keep uncategorized entries visible', () => {
+  const groups = [
+    { id: 'p', name: 'Papers', parent: null },
+    { id: 'a', name: 'A', parent: 'p' },
+    { id: 'b', name: 'B', parent: 'p' },
+  ];
+  const sections = shelfSections(
+    groups,
+    [
+      { id: '1', groups: ['a'] },
+      { id: '2', groups: ['b'] },
+      { id: '3', groups: [] },
+    ],
+    'p',
+  );
+  assert.deepEqual(
+    sections.map((s) => [s.title, s.books.length]),
+    [
+      ['A', 1],
+      ['B', 1],
+      ['Uncategorized', 1],
+    ],
+  );
 });
 
 test('a dropped directory is drained in batches and can contain unreadable subfolders', async () => {

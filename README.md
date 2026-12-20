@@ -22,7 +22,7 @@ Windows builds are unsigned and require a current [WebView2 Runtime](https://dev
 
 Available on the main branch after v2.6.1. Drop a folder onto the library or use **⇧⌘O** on Mac and **Ctrl+Shift+O** on Windows or Linux. RPDF mirrors the folder names and nesting locally. This works offline without an AI provider.
 
-For example, dropping `Papers` with `Papers/Methods/Review` and `Papers/Statistics/Review` creates two separate Review groups. Click Papers to see every paper in the tree once, or use the arrows to collapse branches. RPDF skips hidden entries, non-PDF files and folders without readable PDFs. The import report lists any unreadable PDFs.
+For example, dropping `Papers` with `Papers/Methods/Review` and `Papers/Statistics/Review` creates two separate Review groups. Click Papers to see every paper in the tree once, or use the arrows to collapse branches. RPDF skips hidden entries, non-PDF files and folders without readable PDFs. The import report lists any unreadable PDFs. When a group has subfolders, the main library shows the papers in folder sections with their path and count. Each paper appears once in the visible section list.
 
 Matching folder paths reuse the same groups. Identical imported PDFs share a library copy, including its annotations and reading position. Reimporting adds new files and memberships. It leaves old entries in place and does not watch or modify the source folder.
 
