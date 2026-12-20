@@ -179,12 +179,31 @@ s {
 }
 .libraryRail,
 #rail {
-  width: 222px;
+  width: var(--library-width, 222px);
   flex: none;
   display: flex;
   flex-direction: column;
   background: var(--rail);
   border-right: 1px solid var(--rule);
+}
+#library-grip {
+  width: 8px;
+  flex: none;
+  cursor: col-resize;
+  position: relative;
+  z-index: 2;
+}
+#library-grip::after {
+  content: '';
+  position: absolute;
+  inset: 0 3px;
+  background: transparent;
+  transition: background-color 0.15s;
+}
+#library-grip:hover::after,
+#library-grip.dragging::after {
+  background: var(--green);
+  opacity: 0.35;
 }
 .brand {
   gap: 10px;
@@ -1512,7 +1531,7 @@ summary {
     padding: 0 7px;
   }
   .libraryRail {
-    width: 200px;
+    width: var(--library-width, 200px);
   }
   #shelf {
     padding: 0 22px 28px;

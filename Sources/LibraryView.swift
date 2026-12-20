@@ -198,6 +198,34 @@ struct LibraryPane: View {
                     Text("⌘,").foregroundStyle(Color.muted)
                 }.frame(height:36).foregroundStyle(Color.pine).padding(.horizontal,12).contentShape(Rectangle())
             }.buttonStyle(.plain).padding(.horizontal,14).padding(.bottom,14)
-        }.frame(width:222).background(Color(0xF4F6F3))
+        }.frame(width:r.libraryWidth).background(Color(0xF4F6F3))
+    }
+}
+
+struct LibraryResizeHandle: View {
+    @ObservedObject var reader: Reader
+    @State private var start: CGFloat?
+    var body: some View {
+        Rectangle()
+            .fill(.clear)
+            .frame(width:8)
+            .overlay(Color.divider.frame(width:1))
+            .contentShape(Rectangle())
+            .onHover { hovering in
+                if hovering { NSCursor.resizeLeftRight.set() }
+                else { NSCursor.arrow.set() }
+            }
+            .gesture(
+                DragGesture(minimumDistance:1)
+                    .onChanged { value in
+                        let origin = start ?? reader.libraryWidth
+                        start = origin
+                        reader.libraryWidth = min(420,max(180,origin+value.translation.width))
+                    }
+                    .onEnded { _ in
+                        reader.persistLibraryWidth()
+                        start = nil
+                    }
+            )
     }
 }

@@ -255,7 +255,7 @@ struct LibraryHome: View {
         let sections = r.librarySections()
         HStack(spacing:0) {
             LibraryPane(r:r)
-            Color.divider.frame(width:1)
+            LibraryResizeHandle(reader:r)
             VStack(spacing:0) {
                 header.padding(.horizontal,33).padding(.top,32).padding(.bottom,24)
                 if let report = r.importSummary {

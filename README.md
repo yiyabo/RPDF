@@ -86,6 +86,8 @@ Changing the interface language leaves the original documents, saved titles, gro
 
 ## Reading and annotating
 
+Drag the divider beside the library sidebar to adjust its width. RPDF remembers the width for the next launch.
+
 | Action | Shortcut |
 | --- | --- |
 | Import PDFs into the selected group | ⌘O |

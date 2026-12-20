@@ -18,6 +18,10 @@ final class Reader: NSObject, ObservableObject, PDFDocumentDelegate {
     @Published var panel: SidePanel = .ask
     @Published var selectedText = ""
     @Published var sideWidth: CGFloat = 338
+    @Published var libraryWidth: CGFloat = {
+        let value = UserDefaults.standard.double(forKey:"libraryPaneWidth")
+        return value >= 180 && value <= 420 ? CGFloat(value) : 222
+    }()
     let view = ReadingPDFView(frame:NSRect(x:0,y:0,width:760,height:700))
     @Published var shelf = Shelf()
     @Published var filter = Filter.all
@@ -124,6 +128,9 @@ final class Reader: NSObject, ObservableObject, PDFDocumentDelegate {
         let job = DispatchWorkItem { [weak self] in self?.remember(); self?.save() }
         saveJob = job
         DispatchQueue.main.asyncAfter(deadline:.now()+0.55,execute:job)
+    }
+    func persistLibraryWidth() {
+        UserDefaults.standard.set(Double(libraryWidth),forKey:"libraryPaneWidth")
     }
     // Keep the top visible line stable through resizes, including rotated pages.
     func position() -> (page:Int,offset:Double)? {

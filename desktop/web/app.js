@@ -381,8 +381,10 @@ function drawHome() {
     starred = t('星标文档', 'Starred');
   const name = tree.label(scope) || (scope === 'starred' ? starred : all);
   const top = $('#shelf')?.scrollTop || 0;
+  const libraryWidth = Math.min(420, Math.max(180, Number(library.libraryWidth) || 222));
+  library.libraryWidth = libraryWidth;
   home.innerHTML =
-    '<aside class="libraryRail"><div class="brand"><img src="icon.png" alt="">RPDF</div><nav>' +
+    '<aside class="libraryRail" style="--library-width:' + libraryWidth + 'px"><div class="brand"><img src="icon.png" alt="">RPDF</div><nav>' +
     nav('all', all, 'Library', library.books.length) +
     nav('starred', starred, 'Star', library.books.filter((x) => x.star).length) +
     '<hr><div class="sectionTitle">' +
@@ -414,7 +416,9 @@ function drawHome() {
     '<button data-act="settings">' +
     icon('SlidersHorizontal') +
     t('AI 模型设置', 'AI Settings') +
-    '<i></i><small>Ctrl+,</small></button></div></aside>' +
+    '<i></i><small>Ctrl+,</small></button></div></aside><div id="library-grip" title="' +
+    esc(t('拖动调整文库栏宽度', 'Drag to resize library sidebar')) +
+    '"></div>' +
     '<section id="shelf"><header><h1>' +
     esc(name) +
     '</h1><span id="total"></span><i></i><label class="search">' +
@@ -458,6 +462,31 @@ function drawHome() {
     '<div id="books" class="' +
     (library.list ? 'rows' : 'tiles') +
     '"></div></section>';
+  const grip = $('#library-grip');
+  let startX = 0;
+  let startWidth = libraryWidth;
+  grip?.addEventListener('pointerdown', (e) => {
+    startX = e.clientX;
+    startWidth = library.libraryWidth;
+    grip.setPointerCapture(e.pointerId);
+    grip.classList.add('dragging');
+    e.preventDefault();
+  });
+  grip?.addEventListener('pointermove', (e) => {
+    if (!grip.hasPointerCapture(e.pointerId)) return;
+    library.libraryWidth = Math.min(420, Math.max(180, startWidth + e.clientX - startX));
+    home.querySelector('.libraryRail').style.setProperty('--library-width', library.libraryWidth + 'px');
+  });
+  grip?.addEventListener('pointerup', (e) => {
+    if (!grip.hasPointerCapture(e.pointerId)) return;
+    grip.releasePointerCapture(e.pointerId);
+    grip.classList.remove('dragging');
+    write();
+  });
+  grip?.addEventListener('pointercancel', (e) => {
+    if (grip.hasPointerCapture(e.pointerId)) grip.releasePointerCapture(e.pointerId);
+    grip.classList.remove('dragging');
+  });
   heroResize.disconnect();
   heroResize.observe($('#resume canvas'));
   renderShelf();
