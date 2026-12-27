@@ -1,0 +1,35 @@
+name: Windows native preview
+on:
+  push:
+    branches: [perf/windows-library]
+    paths:
+      - 'windows-preview/**'
+      - '.github/workflows/native-library.yml'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: native-preview-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  preview:
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Compile the Win32 preview
+        run: ./windows-preview/build.cmd
+      - name: Test native PDF rendering on the hosted desktop
+        working-directory: windows-preview
+        run: |
+          $app = Start-Process build/RPDF.Native.exe -ArgumentList 'build/assets/Hills.pdf' -PassThru
+          try {
+            Start-Sleep 6
+            $app.Refresh()
+            Write-Host $app.MainWindowTitle
+            if ($app.HasExited -or $app.MainWindowTitle -notlike '*Hills*1/3*1/1)') { throw "PDF did not render" }
+          } finally {
+            if (!$app.HasExited) { $null = $app.CloseMainWindow(); $null = $app.WaitForExit(6000) }
+          }
