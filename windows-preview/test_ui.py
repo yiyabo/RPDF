@@ -56,7 +56,12 @@ def click(x, y, end=None):
 
 
 def screenshot(name):
-    frame = ImageGrab.grab(window=handle).convert("RGB")
+    # A handle can be visible before the desktop compositor has the first frame.
+    for _ in range(50):
+        frame = ImageGrab.grab(window=handle).convert("RGB")
+        if frame.getcolors(256) is None:
+            break
+        time.sleep(0.15)
     frame.save(out / (name + ".png"))
     assert frame.getcolors(256) is None, "Empty " + name
     return frame
@@ -72,6 +77,15 @@ if mode == "ten":
     wait_for("(1/10)")
 elif mode == "large":
     screenshot("library-155")
+elif mode == "large-check":
+    field = u.FindWindowExW(handle, 0, "Edit", None)
+    assert field
+    term = c.create_unicode_buffer("155")
+    u.SendMessageW(field, 0x000C, 0, c.addressof(term))
+    time.sleep(0.2)
+    key(13)
+    wait_for("155  [1/2]")
+    print("Selected and rendered the last entry in the large sample library")
 elif mode == "ui":
     screenshot("home")
     click(326, 239)

@@ -30,10 +30,13 @@ struct Group {
 };
 
 inline JsonObject readIndex(const fs::path &path) {
-    if (fs::file_size(path) > 128 * 1024 * 1024)
+    auto length = fs::file_size(path);
+    if (length > 128 * 1024 * 1024)
         throw std::runtime_error("Index too large");
     std::ifstream f(path, std::ios::binary);
-    std::string data((std::istreambuf_iterator<char>(f)), {});
+    std::string data(size_t(length), '\0');
+    if (!f.read(data.data(), std::streamsize(length)))
+        throw std::runtime_error("Incomplete index");
     return JsonObject::Parse(winrt::to_hstring(data));
 }
 

@@ -81,6 +81,10 @@ function Test-App($version,$scene,$round) {
             if ($LASTEXITCODE -ne 0) { throw "$scene checks failed" }
         }
         if ($round) { Sample-Tree $app $version $scene $round }
+        if ($native -and $scene -eq 'large') {
+            python test_ui.py $app.MainWindowHandle large-check
+            if ($LASTEXITCODE -ne 0) { throw 'Large library search did not open item 155' }
+        }
         if ($scene -eq 'ui') {
             if ((Get-FileHash $index).Hash -ne $script:hash) { throw 'Preview modified the index' }
             python test_ui.py $app.MainWindowHandle handoff
