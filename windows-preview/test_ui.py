@@ -103,10 +103,14 @@ elif mode == "ui":
     wait_for("RPDF Native")
     click(222, 210, 306)
     click(width-49, 327)
+    cue = tuple(round(v * scale) for v in (width-320, 34, width-194, 57))
+    before = ImageGrab.grab(window=handle).convert("RGB").crop(cue)
     click(92, height-73)
-    screenshot("library-zh")
+    after = screenshot("library-zh").crop(cue)
+    assert ImageChops.difference(before, after).getbbox(), "Language toggle left the previous cue"
     click(88, 268)
-    screenshot("papers")
+    refreshed = screenshot("papers").crop(cue)
+    assert not ImageChops.difference(after, refreshed).getbbox(), "Cue changed on next click"
     key(13)
     wait_for("[1/2]")
     key(0x75)

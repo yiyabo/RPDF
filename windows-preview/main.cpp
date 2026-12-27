@@ -448,6 +448,8 @@ struct App {
             zh = !zh;
             save(L"zh", zh);
             layout();
+            // The child edit is excluded from background painting by WS_CLIPCHILDREN.
+            RedrawWindow(edit, nullptr, nullptr, RDW_ERASE | RDW_INVALIDATE | RDW_UPDATENOW);
         });
         button(p, 13, h - 49, r - 27, 34, t(L"打开完整版  ↗", L"Full RPDF   ↗"), [this] { launch(); });
         if (resizing)
