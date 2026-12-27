@@ -297,14 +297,28 @@ struct App {
         request();
     }
 
+    void tabMenu(int x, int y) {
+        HMENU menu = CreatePopupMenu();
+        for (int i = 0; i < int(tabs.size()); i++) {
+            S label = to_wstring(i + 1) + L"    " + tabs[i].title;
+            AppendMenuW(menu, MF_STRING | (i == active ? MF_CHECKED : 0), i + 1, label.c_str());
+        }
+        POINT point{px(x), px(y)};
+        ClientToScreen(hwnd, &point);
+        int choice =
+            TrackPopupMenu(menu, TPM_RETURNCMD | TPM_RIGHTALIGN, point.x, point.y, 0, hwnd, nullptr);
+        DestroyMenu(menu);
+        if (choice)
+            activate(choice - 1);
+    }
     void viewer(Paint &p) {
         auto &a = tabs[active];
         p.box(0, 0, w, h, 0xebefed);
         p.box(0, 0, w, 46, rail);
         button(p, 12, 7, 98, 32, t(L"‹   文库", L"‹   Library"), [this] { home(); });
-        int n = int(tabs.size()), visible = std::max(1, (w - 176) / 124);
+        int n = int(tabs.size()), visible = std::max(1, (w - 218) / 124);
         int start = std::clamp(active - visible + 1, 0, std::max(0, n - visible));
-        int size = std::min(238, (w - 176) / std::min(n, visible));
+        int size = std::min(238, (w - 218) / std::min(n, visible));
         for (int i = start; i < std::min(start + visible, n); i++) {
             int x = 116 + (i - start) * size;
             if (active == i || hover == int(hits.size()))
@@ -315,6 +329,8 @@ struct App {
             button(
                 p, x + size - 33, 11, 27, 27, L"\ue711", [this, i] { closeTab(i); }, false, false, true);
         }
+        if (n > visible)
+            button(p, w - 91, 7, 34, 32, L"\ue70d", [this] { tabMenu(w - 54, 42); }, false, false, true);
         button(p, w - 50, 7, 36, 32, L"\ue710", [this] { choose(); }, false, false, true);
         p.box(0, 46, w, 53, white);
         p.label(22, 47, 155, 50, t(L"只读预览", L"Read-only preview"), 13, muted);
@@ -357,8 +373,9 @@ struct App {
         if (logo)
             p.g.DrawImage(logo, 18, 31, 46, 46);
         p.label(73, 27, r - 88, 52, L"RPDF", 22, text, true);
+        int bottom = h - (tabs.empty() ? 101 : 136);
         auto item = [&](int y, S id, S name, int count, int depth, int color, bool children) {
-            if (y + 38 < 96 || y > h - 101)
+            if (y + 38 < 96 || y > bottom)
                 return;
             int x = 24 + std::min(depth * 14, r - 150);
             bool selected = scope == id;
@@ -374,19 +391,18 @@ struct App {
             }
             p.label(x + 30, y, r - x - 86, 38, name, 14, selected ? green : text, selected);
             p.label(r - 56, y, 33, 38, to_wstring(count), 12, selected ? green : muted, false, 2);
-            hit(12, std::max(96, y), r - 25, std::min(y + 38, h - 101) - std::max(96, y),
+            hit(12, std::max(96, y), r - 25, std::min(y + 38, bottom) - std::max(96, y),
                 [this, id] { pick(id); });
             if (children)
-                hit(x - 14, std::max(96, y), 20, std::min(y + 38, h - 101) - std::max(96, y),
-                    [this, id] {
-                        if (!collapsed.erase(id))
-                            collapsed.insert(id);
-                        sideY = 0;
-                        repaint();
-                    });
+                hit(x - 14, std::max(96, y), 20, std::min(y + 38, bottom) - std::max(96, y), [this, id] {
+                    if (!collapsed.erase(id))
+                        collapsed.insert(id);
+                    sideY = 0;
+                    repaint();
+                });
         };
         auto state = p.g.Save();
-        p.g.SetClip(gd::Rect(0, 96, r, h - 197));
+        p.g.SetClip(gd::Rect(0, 96, r, bottom - 96));
         item(104 - sideY, L"", t(L"全部文档", L"All Documents"), int(catalog.books.size()), 0, -1,
              false);
         item(146 - sideY, L"*", t(L"星标文档", L"Starred"), catalog.stars, 0, -2, false);
@@ -414,8 +430,13 @@ struct App {
             for (auto it = subs.rbegin(); it != subs.rend(); it++)
                 stack.emplace_back((*it)->id, depth + 1);
         }
-        maxSide = std::max(0, y + sideY - h + 110);
+        maxSide = std::max(0, y + sideY - bottom + 9);
         p.g.Restore(state);
+        if (!tabs.empty())
+            button(
+                p, 13, h - 129, r - 27, 30,
+                t(L"已打开  ·  ", L"Open tabs  ·  ") + to_wstring(tabs.size()),
+                [this] { tabMenu(railSize() - 8, h - 100); }, false, true);
         p.box(22, h - 99, r - 44, 1, line);
         button(p, 13, h - 89, r - 27, 34, zh ? L"语言     简体中文" : L"Language    English", [this] {
             zh = !zh;
@@ -603,7 +624,7 @@ struct App {
             SendMessageW(edit, EM_SETSEL, 0, -1);
             return true;
         }
-        if (ctrl && k == VK_TAB && !tabs.empty()) {
+        if (((ctrl && k == VK_TAB) || k == VK_F6) && !tabs.empty()) {
             int n = int(tabs.size());
             activate((active + ((GetKeyState(VK_SHIFT) & 0x8000) ? n - 1 : 1)) % n);
             return true;
