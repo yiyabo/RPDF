@@ -33,3 +33,48 @@ jobs:
           } finally {
             if (!$app.HasExited) { $null = $app.CloseMainWindow(); $null = $app.WaitForExit(6000) }
           }
+      - name: Retrieve the previous WebView2 optimization build
+        id: baseline
+        uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: RPDF-Windows-x64
+          path: baseline
+          run-id: 52117424137
+          github-token: ${{ github.token }}
+      - name: Verify the pinned reader before using it
+        if: steps.baseline.outcome == 'success'
+        run: |
+          $zip = 'baseline/RPDF-2.6.2-Windows-x64-Portable.zip'
+          if ((Get-FileHash $zip).Hash -ne '52f972df4e380de98ce0cdb043932fba246c3279b0bb8733c39263e2e5223502') { throw 'Unexpected companion' }
+          Expand-Archive $zip windows-preview/build -Force
+      - name: Build the companion from source if the artifact expired
+        if: steps.baseline.outcome != 'success'
+        working-directory: desktop
+        run: |
+          npm ci --ignore-scripts --no-fund
+          if ($LASTEXITCODE -ne 0) { throw 'npm ci failed' }
+          npm run build
+          if ($LASTEXITCODE -ne 0) { throw 'Web build failed' }
+          cargo build --manifest-path native/Cargo.toml --release --locked
+          if ($LASTEXITCODE -ne 0) { throw 'Reader build failed' }
+          Copy-Item native/target/release/rpdf.exe ../windows-preview/build/RPDF.exe
+          Copy-Item dist/notices.txt ../windows-preview/build/NOTICES.txt
+      - name: Check the real UI and sample both process trees
+        working-directory: windows-preview
+        run: |
+          python -m pip install --only-binary=:all: "Pillow>=11.2.1,<15"
+          ./check.ps1
+      - name: Package the tested executables
+        working-directory: windows-preview/build
+        run: |
+          Copy-Item ../README.md .
+          Compress-Archive assets,LICENSE,NOTICES.txt,README.md,RPDF.exe,RPDF.Native.exe ../results/RPDF-Native-x64.zip
+          Get-FileHash ../results/RPDF-Native-x64.zip | Format-List
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: RPDF-Windows-Native
+          path: windows-preview/results/
+          if-no-files-found: warn
+          retention-days: 7
