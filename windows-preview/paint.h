@@ -73,7 +73,7 @@ struct Paint {
         g.ScaleTransform(dpi, dpi);
         g.SetSmoothingMode(gd::SmoothingModeAntiAlias);
         g.SetInterpolationMode(gd::InterpolationModeHighQualityBicubic);
-        g.SetTextRenderingHint(gd::TextRenderingHintClearTypeGridFit);
+        g.SetTextRenderingHint(gd::TextRenderingHintAntiAliasGridFit);
     }
     void shape(gd::GraphicsPath &path, int x, int y, int w, int h, int r) {
         int d = 2 * r;
@@ -94,6 +94,12 @@ struct Paint {
             shape(path, x, y, w, h, r);
             g.FillPath(&b, &path);
         }
+    }
+    int headingWidth(const S &name) {
+        gd::Font font(L"Segoe UI", 24.f, gd::FontStyleBold, gd::UnitPixel);
+        gd::RectF bounds;
+        g.MeasureString(name.c_str(), -1, &font, gd::PointF(0, 0), &bounds);
+        return int(ceil(bounds.Width)) + 10;
     }
     void label(int x, int y, int width, int height, const S &s, int size = 14, Ink ink = text,
                bool bold = false, int align = 0, const wchar_t *face = L"Segoe UI") {
@@ -124,7 +130,8 @@ struct Paint {
         shape(path, x, y, w, h, 15);
         g.SetClip(&path, gd::CombineModeIntersect);
         gd::LinearGradientBrush sky(gd::Point(x, y), gd::Point(x, y + h), rgb(0xdaeae4), rgb(0xfff1d8));
-        g.FillRectangle(&sky, x, y, w, h);
+        sky.SetWrapMode(gd::WrapModeTileFlipXY);
+        g.FillRectangle(&sky, x - 1, y - 1, w + 2, h + 2);
         gd::SolidBrush sun(rgb(0xed996a));
         g.FillEllipse(&sun, x + w * 77 / 100 - 21, y + 54, 42, 42);
         Ink colors[] = {0xceded2, 0xb4cfc4, 0x90afa6, 0x648e88, 0x416f69, 0x254e4c};
@@ -157,7 +164,8 @@ struct Paint {
                              gd::Color(0, 237, 243, 236), gd::Color(0, 237, 243, 236)};
         float positions[] = {0, .22f, .4f, .7f, 1};
         fog.SetInterpolationColors(stops, positions, 5);
-        g.FillRectangle(&fog, x, y, w, h);
+        fog.SetWrapMode(gd::WrapModeTileFlipXY);
+        g.FillRectangle(&fog, x - 1, y - 1, w + 2, h + 2);
         g.Restore(state);
     }
 };

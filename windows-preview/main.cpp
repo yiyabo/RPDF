@@ -8,6 +8,9 @@
 #include <shlwapi.h>
 #include <commdlg.h>
 #include <commctrl.h>
+#pragma comment(                                                                                        \
+    linker,                                                                                             \
+    "\"/manifestdependency:type='win32' name='Microsoft.Windows.Common-Controls' version='6.0.0.0' processorArchitecture='*' publicKeyToken='6595b64144ccf1df' language='*'\"")
 #include <utility>
 #include <functional>
 #include "catalog.h"
@@ -37,6 +40,7 @@ struct App {
     int active = -1, ticket = 0, w = 1024, h = 690, railWidth = 222, scroll = 0, maxScroll = 0,
         sideY = 0, maxSide = 0;
     float scale = 1;
+    int wheelRemainder = 0;
     bool reading = false, zh = false, list = false, alpha = false, resizing = false, panning = false,
          loading = false;
     int prevX = 0, prevY = 0, hover = -1, scrollDrag = -1, panMaxX = 0, panMaxY = 0;
@@ -104,7 +108,9 @@ struct App {
         layout();
     }
     int railSize() const { return std::max(180, std::min(railWidth, w - 540)); }
-    int searchW() const { return std::clamp((w - railSize()) / 4, 120, 242); }
+    int searchW() const {
+        return std::clamp(std::min((w - railSize()) / 4, w - railSize() - 454), 110, 242);
+    }
     int searchX() const { return w - 178 - searchW(); }
     void layout() {
         RECT r{};
@@ -147,8 +153,7 @@ struct App {
     }
     void launch(fs::path path = {}) {
         auto exe = dir / L"RPDF.exe";
-        if (!path.empty() && path.extension() != L".pdf" &&
-            _wcsicmp(path.extension().c_str(), L".pdf") != 0)
+        if (!path.empty() && _wcsicmp(path.extension().c_str(), L".pdf") != 0)
             return;
         S command = L"\"" + exe.wstring() + L"\"";
         if (!path.empty())
@@ -186,6 +191,7 @@ struct App {
     void request() {
         auto &a = tabs[active];
         loading = true;
+        wheelRemainder = 0;
         raster.reset();
         title();
         renderer.request(hwnd, ++ticket, a.page, px(std::max(900, (w - 64) * a.zoom / 100)),
@@ -459,13 +465,13 @@ struct App {
         S heading = scope.empty()   ? t(L"全部文档", L"All Documents")
                     : scope == L"*" ? t(L"星标文档", L"Starred")
                                     : catalog.group(scope)->title;
-        int head = std::min(searchX() - x - 52, int(heading.size()) * (zh ? 25 : 13) + 8);
+        int head = std::min(searchX() - x - 52, p.headingWidth(heading));
         p.label(x, 21, head, 50, heading, 24, text, true);
-        p.label(x + head, 23, 46, 48, to_wstring(total), 14, muted);
+        p.label(x + head, 23, 48, 48, to_wstring(total), 14, muted);
         p.box(searchX(), 28, searchW(), 36, well, 10);
         p.glyph(searchX() + 6, 28, 23, 36, L"\ue721", 14, muted);
         hit(searchX(), 28, searchW(), 36, [this] { SetFocus(edit); });
-        button(p, w - 162, 28, 132, 36, t(L"＋  打开 PDF", L"＋  Open PDF"), [this] { choose(); }, true);
+        button(p, w - 162, 28, 132, 36, t(L"＋  打开 PDF", L"+   Open PDF"), [this] { choose(); }, true);
         int y = 92 - scroll;
         p.g.SetClip(gd::Rect(r, 80, w - r, h - 80));
         auto startHits = hits.size();
@@ -495,7 +501,7 @@ struct App {
             }
         }
         button(p, x, y, 128, 34,
-               alpha ? t(L"按名称排序   ⌄", L"Title   ⌄") : t(L"最近导入   ⌄", L"Recently added  ⌄"),
+               alpha ? t(L"按名称排序   ⌄", L"Title   ⌄") : t(L"最近导入   ˅", L"Recently added  ˅"),
                [this] {
                    alpha = !alpha;
                    repaint();
@@ -531,7 +537,8 @@ struct App {
             if (y + 48 >= 80 && y < h) {
                 p.box(x, y, width, 47, hover == int(hits.size()) ? highlight : rail, 10);
                 p.glyph(x + 10, y, 26, 47, folded.count(key) ? L"\ue76c" : L"\ue70d", 12, muted);
-                p.glyph(x + 42, y, 28, 47, L"\ue8b7", 16);
+                p.box(x + 42, y + 10, 28, 27, 0xe3efe9, 7);
+                p.folder(x + 47, y + 16, 0x548e7e);
                 p.label(x + 80, y, width - 132, 47, section.title, 14, green, true);
                 p.label(x + width - 56, y, 38, 47, to_wstring(section.items.size()), 13, muted, false,
                         2);
@@ -683,6 +690,10 @@ struct App {
             return;
         }
         if (ctrl) {
+            wheelRemainder += delta;
+            if (abs(wheelRemainder) < WHEEL_DELTA)
+                return;
+            wheelRemainder = 0;
             zoom(delta > 0 ? 25 : -25);
             return;
         }
@@ -690,8 +701,13 @@ struct App {
         if (panMaxY > 0 && ((delta > 0 && a.y > 0) || (delta < 0 && a.y < panMaxY))) {
             a.y = std::clamp(a.y - delta, 0, panMaxY);
             repaint();
-        } else if (!loading)
-            turn(delta > 0 ? -1 : 1);
+        } else if (!loading) {
+            wheelRemainder += delta;
+            if (abs(wheelRemainder) >= WHEEL_DELTA) {
+                wheelRemainder = 0;
+                turn(delta > 0 ? -1 : 1);
+            }
+        }
     }
     LRESULT event(UINT m, WPARAM wp, LPARAM lp) {
         int x = dip(GET_X_LPARAM(lp)), y = dip(GET_Y_LPARAM(lp));
@@ -893,6 +909,8 @@ int run(HINSTANCE instance, int show) {
 int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int show) {
     SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
     winrt::init_apartment(winrt::apartment_type::single_threaded);
+    INITCOMMONCONTROLSEX controls{sizeof(controls), ICC_STANDARD_CLASSES};
+    InitCommonControlsEx(&controls);
     gd::GdiplusStartupInput input;
     ULONG_PTR token;
     if (gd::GdiplusStartup(&token, &input, nullptr) != gd::Ok)

@@ -18,4 +18,4 @@ The tab strip holds paths and view state. Only the active page is retained as an
 
 ## Development
 
-Run build.cmd on Windows with the x64 Visual C++ tools and Windows SDK. The build folder contains the standalone preview. Place the complete desktop build alongside it for handoff. The Windows-only workflow checks the UI and records private working set and commit for the whole process tree on a disposable desktop. It opens ten separately named copies of the three samples and visits every tab. No telemetry or test automation entry point is compiled into the reader.
+Run build.cmd on Windows with the x64 Visual C++ tools and Windows SDK. The build folder contains the standalone preview. Place the complete desktop build alongside it for handoff. The Windows-only workflow checks the UI and records private working set and commit for the whole process tree on a disposable desktop. It compares small and 155-entry libraries made from the same examples, then opens ten separately named copies of the three samples and visits every tab. No telemetry or test automation entry point is compiled into the reader.

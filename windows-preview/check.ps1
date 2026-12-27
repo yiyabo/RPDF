@@ -70,12 +70,13 @@ function Test-App($version,$scene,$round) {
             } else {
                 if (!(Test-Path $index)) { continue }
                 $state = Get-Content $index -Raw | ConvertFrom-Json
-                if ($state.books.Count -ne 3) { throw 'Expected the three examples' }
+                $count = if ($scene -eq 'large') { 155 } else { 3 }
+                if ($state.books.Count -ne $count) { throw 'Expected the three examples' }
                 if ($scene -eq 'reading' -and $state.current -ne $state.books[2].id) { continue }
             }
             break
         }
-        if ($scene -in 'ui','reopen','ten') {
+        if ($scene -in 'ui','reopen','ten' -or ($native -and $scene -eq 'large')) {
             python test_ui.py $app.MainWindowHandle $scene
             if ($LASTEXITCODE -ne 0) { throw "$scene checks failed" }
         }
@@ -105,6 +106,8 @@ $hash = (Get-FileHash $index).Hash
 Test-App native ui 0
 Test-App native reopen 0
 Move-Item $prefs build/fixtures/preview.ini
+python sample_library.py
+if ($LASTEXITCODE -ne 0) { throw 'Cannot build example library' }
 foreach ($round in 1,2) {
     $order = if ($round -eq 1) { 'web','native' } else { 'native','web' }
     foreach ($version in $order) {
@@ -113,7 +116,9 @@ foreach ($round in 1,2) {
             Test-App $version $scene $round
         }
         if ($version -eq 'native') { Test-App native ten $round }
+        Copy-Item build/fixtures/large.json $index -Force
+        Test-App $version large $round
     }
 }
-if ($rows.Count -ne 50) { throw 'Incomplete samples' }
+if ($rows.Count -ne 70) { throw 'Incomplete samples' }
 $rows | ConvertTo-Json | Set-Content results/samples.json

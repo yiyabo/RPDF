@@ -70,6 +70,8 @@ if mode == "ten":
     screenshot("ten-tabs")
     key(0x75)
     wait_for("(1/10)")
+elif mode == "large":
+    screenshot("library-155")
 elif mode == "ui":
     screenshot("home")
     click(326, 239)
