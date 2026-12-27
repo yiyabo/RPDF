@@ -18,10 +18,7 @@ import {
   toast,
   problem,
 } from './ui.js';
-import { load, save, readPDF, forget, call, native } from './store.js';
-import { parse, importBook } from './document.js';
-import { Reader } from './reader.js';
-import { Assistant } from './assistant.js';
+import { load, save, forget, call, native, loadExamples, libraryBook } from './store.js';
 
 import {
   groupTree,
@@ -45,6 +42,25 @@ let library,
   busy = false,
   requested = false,
   dragID = '';
+// Install the reader's global handlers only once, even for overlapping opens.
+let activating;
+let initialized = false;
+function activateReader() {
+  return (activating ??= Promise.all([import('./reader.js'), import('./assistant.js')])
+    .then(([{ Reader }, { Assistant }]) => {
+      ai = new Assistant(library, write);
+      reader = new Reader(library, write, ai, drawHome, bookMenu);
+      ai.reader = reader;
+    })
+    .catch((err) => {
+      activating = null;
+      throw err;
+    }));
+}
+const settings = () =>
+  activateReader()
+    .then(() => ai.settings())
+    .catch(problem);
 const current = () => library.books.find((b) => b.id === library.current);
 const group = (id) => library.groups.find((g) => g.id === id);
 function write() {
@@ -69,7 +85,7 @@ function langMenu(target) {
       initLang(key);
       write();
       drawHome();
-      reader.localize();
+      reader?.localize();
     },
   );
 }
@@ -109,7 +125,7 @@ function nameForm(item, kind, assign) {
       }
       await write();
       drawHome();
-      reader.title();
+      reader?.title();
     },
     (f) => {
       const dots = f.querySelector('.swatches');
@@ -184,7 +200,10 @@ function bookMenu(target, book) {
       drawHome();
     } else if (act === 'rename') nameForm(book, 'book');
     else if (act === 'add') nameForm(null, 'group', book);
-    else if (act === 'export') reader.export(book);
+    else if (act === 'export')
+      activateReader()
+        .then(() => reader.export(book))
+        .catch(problem);
     else if (act === 'remove') removeBooks([book]);
     else toggleGroup(book, act);
   });
@@ -199,7 +218,7 @@ function removeBooks(books) {
       'Removes the local copies and their annotations. Original files stay unchanged.',
     ),
     async () => {
-      if (books.includes(reader.book)) reader.home();
+      if (books.includes(reader?.book)) reader?.home();
       const old = library.books,
         active = library.current;
       library.books = old.filter((b) => !books.includes(b));
@@ -214,8 +233,8 @@ function removeBooks(books) {
       }
       drawHome();
       for (const book of books) {
-        await ai.full.forget(book.id);
-        ai.forget(book.id);
+        await ai?.full?.forget(book.id);
+        ai?.forget(book.id);
         await forget(book.id);
       }
     },
@@ -223,8 +242,8 @@ function removeBooks(books) {
 }
 function open(book, initialPassword) {
   if (!book) return;
-  reader
-    .open(book, initialPassword)
+  activateReader()
+    .then(() => reader.open(book, initialPassword))
     .then(write)
     .catch((e) => {
       if (e.message !== 'Cancelled') problem(e);
@@ -277,7 +296,7 @@ function card(b, tree) {
     '" draggable="true" title="' +
     esc(b.title) +
     '"><div class="cover">' +
-    (b.cover ? '<img draggable="false" alt="" src="' + esc(b.cover) + '">' : icon('Lock')) +
+    (b.cover ? '<img draggable="false" alt="" decoding="async" hidden>' : icon('Lock')) +
     '</div>' +
     '<div class="caption"><div class="bookTitle">' +
     (b.star ? icon('Star') : '') +
@@ -301,6 +320,31 @@ function filtered(tree) {
   if (library.byName) books.sort((a, b) => a.title.localeCompare(b.title));
   return books;
 }
+// Avoid embedding every base64 cover in the HTML. Keep a small scroll margin.
+let covers;
+function mountCovers(books) {
+  covers?.disconnect();
+  const sources = new Map(books.map((book) => [book.id, book.cover]));
+  covers = new IntersectionObserver(
+    (entries, observer) => {
+      if (observer !== covers) return;
+      for (const { target: container, isIntersecting } of entries) {
+        const target = container.querySelector('img');
+        if (!target) continue;
+        if (isIntersecting) {
+          const data = sources.get(target.closest('.book').dataset.id);
+          if (data && target.getAttribute('src') !== data) target.src = data;
+          target.hidden = false;
+        } else {
+          target.hidden = true;
+          target.removeAttribute('src');
+        }
+      }
+    },
+    { root: $('#shelf'), rootMargin: '420px 0px' },
+  );
+  for (const el of $$('#books .cover')) covers.observe(el);
+}
 function renderShelf() {
   const tree = groupTree(library.groups),
     books = filtered(tree),
@@ -319,20 +363,35 @@ function renderShelf() {
           ? t('右键文档可添加星标', 'Right-click a document to star it')
           : t('拖入 PDF 或文件夹，按原目录整理', 'Drop PDFs or folders here to keep their structure')) +
       '</p></div>';
+  mountCovers(books);
 }
 
 function sectionMarkup(section, tree) {
   const isCollapsed = collapsedSections.has(section.id);
   return (
-    '<section class="bookSection" data-section="' + esc(section.id) + '">' +
-    '<div class="sectionHeading" data-scope="' + esc(section.folder?.id || '') + '">' +
-    '<button class="sectionDisclosure" data-act="collapse-section" aria-expanded="' + !isCollapsed + '">' +
+    '<section class="bookSection" data-section="' +
+    esc(section.id) +
+    '">' +
+    '<div class="sectionHeading" data-scope="' +
+    esc(section.folder?.id || '') +
+    '">' +
+    '<button class="sectionDisclosure" data-act="collapse-section" aria-expanded="' +
+    !isCollapsed +
+    '">' +
     icon(isCollapsed ? 'ChevronRight' : 'ChevronDown') +
-    '</button><div class="sectionFolderIcon">' + icon(section.folder ? 'Folder' : 'Library') +
-    '</div><div class="sectionHeadingText"><b>' + esc(section.title) + '</b>' +
+    '</button><div class="sectionFolderIcon">' +
+    icon(section.folder ? 'Folder' : 'Library') +
+    '</div><div class="sectionHeadingText"><b>' +
+    esc(section.title) +
+    '</b>' +
     (section.path && section.path !== section.title ? '<small>' + esc(section.path) + '</small>' : '') +
-    '</div><span>' + section.books.length + '</span></div>' +
-    '<div class="sectionBooks ' + (library.list ? 'rows' : 'tiles') + (isCollapsed ? ' collapsed' : '') + '">' +
+    '</div><span>' +
+    section.books.length +
+    '</span></div>' +
+    '<div class="sectionBooks ' +
+    (library.list ? 'rows' : 'tiles') +
+    (isCollapsed ? ' collapsed' : '') +
+    '">' +
     (isCollapsed ? '' : section.books.map((book) => card(book, tree)).join('')) +
     '</div></section>'
   );
@@ -384,7 +443,9 @@ function drawHome() {
   const libraryWidth = Math.min(420, Math.max(180, Number(library.libraryWidth) || 222));
   library.libraryWidth = libraryWidth;
   home.innerHTML =
-    '<aside class="libraryRail" style="--library-width:' + libraryWidth + 'px"><div class="brand"><img src="icon.png" alt="">RPDF</div><nav>' +
+    '<aside class="libraryRail" style="--library-width:' +
+    libraryWidth +
+    'px"><div class="brand"><img src="icon.png" alt="">RPDF</div><nav>' +
     nav('all', all, 'Library', library.books.length) +
     nav('starred', starred, 'Star', library.books.filter((x) => x.star).length) +
     '<hr><div class="sectionTitle">' +
@@ -549,7 +610,7 @@ home.onclick = (e) => {
     case 'lang':
       return langMenu(b);
     case 'settings':
-      return ai.settings();
+      return settings();
     case 'newGroup':
       return nameForm(null, 'group');
     case 'dismiss-import':
@@ -649,7 +710,7 @@ document.addEventListener('pointerdown', (e) => {
 window.addEventListener('blur', () => ($('#popup').hidden = true));
 window.addEventListener('resize', () => ($('#popup').hidden = true));
 document.addEventListener('keydown', (e) => {
-  if (!reader || $('dialog[open]')) return;
+  if (!initialized || $('dialog[open]')) return;
   if (e.key === 'Escape' && !$('#popup').hidden) {
     $('#popup').hidden = true;
     return;
@@ -658,16 +719,16 @@ document.addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.metaKey) {
     const always = {
       o: () => $(e.shiftKey ? '#folders' : '#files').click(),
-      ',': () => ai.settings(),
+      ',': settings,
       k: () => {
-        reader.home();
+        reader?.home();
         $('#query').focus();
       },
       b: () => (home.hidden ? reader.home() : open(current())),
     };
     if (e.shiftKey && k === 'n') {
       e.preventDefault();
-      reader.home();
+      reader?.home();
       nameForm(null, 'group');
       return;
     }
@@ -677,7 +738,7 @@ document.addEventListener('keydown', (e) => {
       return;
     }
   }
-  if (home.hidden) reader.key(e);
+  if (home.hidden) reader?.key(e);
 });
 
 async function importFiles(input, folder = scope) {
@@ -686,6 +747,7 @@ async function importFiles(input, folder = scope) {
   try {
     toast(t('正在整理文档…', 'Organizing documents…'), 30000);
     const { items, directory, failed } = Array.isArray(input) ? selectedFiles(input) : await input;
+    const { importBook } = await import('./document.js');
     const results = [];
     let processed = 0;
     let firstPassword;
@@ -693,6 +755,7 @@ async function importFiles(input, folder = scope) {
       try {
         const bytes = new Uint8Array(await file.arrayBuffer());
         const added = await importBook(bytes, file.name.replace(/\.pdf$/i, ''), async (wrong) => {
+          await activateReader();
           const pass = await reader.password(wrong);
           if (!results.length) firstPassword = pass;
           return pass;
@@ -756,7 +819,7 @@ async function importFiles(input, folder = scope) {
       for (const root of roots) collapsed.delete(root);
       scope = roots.size === 1 && results.every((r) => r.path.length) ? [...roots][0] : 'all';
       query = '';
-      reader.home();
+      reader?.home();
       drawHome();
       $('#shelf').scrollTop = 0;
       $('#library .active')?.scrollIntoView({ block: 'nearest' });
@@ -789,7 +852,7 @@ $('#files').onchange = (e) => {
 async function receivePDFs() {
   if (!native) return;
   requested = true;
-  if (!reader || busy || $('dialog[open]')) return;
+  if (!initialized || busy || $('dialog[open]')) return;
   requested = false;
   const files = [];
   for (let name; (name = await call('pending_name')); ) {
@@ -827,13 +890,14 @@ async function startup() {
       { id: uid(), name: t('论文', 'Papers'), color: 0 },
       { id: uid(), name: t('随笔', 'Essays'), color: 1 },
     ];
+    const examples = await loadExamples();
     for (const [file, title, g] of [
       ['Hills', t('山的另一种时间', 'Another Measure of Time'), 1],
       ['Space', t('留白与阅读节奏', 'White Space and Reading'), 0],
       ['Sea', t('潮汐来信', 'Letters from the Shore'), 1],
     ]) {
-      const res = await fetch(file + '.pdf');
-      const book = await importBook(new Uint8Array(await res.arrayBuffer()), title);
+      const item = examples[file];
+      const book = libraryBook(item.sha256, title, item.pages, item.cover);
       book.sample = true;
       book.groups = [library.groups[g].id];
       library.books.push(book);
@@ -843,15 +907,22 @@ async function startup() {
   }
   initLang(library.language);
   $('#drop span').textContent = t('放开以导入 PDF 或文件夹', 'Drop to import PDFs or folders');
-  ai = new Assistant(library, write);
-  reader = new Reader(library, write, ai, drawHome, bookMenu);
-  ai.reader = reader;
   drawHome();
+  initialized = true;
   await receivePDFs();
-  if (__CHECK__)
-    await import('./smoke.js').then((m) =>
-      m.smoke({ library, reader, ai, open, write, importFiles, drawHome, initLang }),
-    );
+  if (__CHECK__) {
+    if (
+      window.renderMathText ||
+      reader ||
+      performance
+        .getEntriesByType('resource')
+        .some((r) => /\/(pdf(\.worker)?|math|markdown-it|katex\.min)\.js$/.test(r.name))
+    )
+      throw Error('Unexpected eager reader assets');
+    await activateReader();
+    const { smoke } = await import('./smoke.js');
+    await smoke({ library, reader, ai, open, write, importFiles, drawHome, initLang });
+  }
 }
 startup().catch((e) => {
   const detail = String(e) + ' ' + String(e.stack || '');

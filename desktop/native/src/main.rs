@@ -78,6 +78,7 @@ fn main() {
             read_library,
             save_library,
             store_pdf,
+            seed_samples,
             read_pdf,
             pending_name,
             pending_pdf,

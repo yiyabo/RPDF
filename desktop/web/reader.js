@@ -30,6 +30,7 @@ import {
   pageText,
 } from './document.js';
 import { readPDF, saveAs } from './store.js';
+import { paintReply } from './richText.js';
 
 const scroll = $('#scroll'),
   paper = $('#paper'),
@@ -243,6 +244,9 @@ export class Reader {
     }));
     $('#reader').hidden = false;
     $('#library').hidden = true;
+    // The library is drawn again on return. Release its large backing store.
+    const scenery = $('#resume canvas');
+    if (scenery) scenery.width = scenery.height = 0;
     this.localize();
     this.panels();
     const dest = book.page,
@@ -301,6 +305,8 @@ export class Reader {
     this.ai.cancel();
     this.opening++;
     $('#reader').hidden = true;
+    $('#panel').replaceChildren();
+    $('#panel').onclick = $('#panel').oncontextmenu = null;
     $('#library').hidden = false;
     this.renderHome();
   }
@@ -436,23 +442,47 @@ export class Reader {
       if (b) this.go(+b.dataset.p);
     };
     const doc = this.doc;
+    // Bound thumbnail memory by the viewport rather than the number of pages visited.
+    const pending = new Set();
+    let running = 0;
+    const pump = () => {
+      while (running < 2 && pending.size && this.doc === doc) {
+        const target = pending.values().next().value;
+        pending.delete(target);
+        const image = target.querySelector('img');
+        running++;
+        doc
+          .getPage(+target.dataset.p)
+          .then((page) => (target.inRange ? thumb(page) : null))
+          .then((url) => {
+            if (this.doc === doc && target.inRange && url) {
+              image.src = url;
+              image.hidden = false;
+            }
+          })
+          .catch(() => {})
+          .finally(() => {
+            running--;
+            pump();
+          });
+      }
+    };
     this.miniWatch = new IntersectionObserver(
-      (entries) => {
-        for (const { target, isIntersecting } of entries)
-          if (isIntersecting) {
-            this.miniWatch.unobserve(target);
-            doc
-              .getPage(+target.dataset.p)
-              .then(thumb)
-              .then((url) => {
-                const image = target.querySelector('img');
-                image.src = url;
-                image.hidden = false;
-              })
-              .catch(() => {});
+      (entries, observer) => {
+        if (this.miniWatch !== observer || this.doc !== doc) return;
+        for (const { target, isIntersecting } of entries) {
+          target.inRange = isIntersecting;
+          if (isIntersecting) pending.add(target);
+          else {
+            pending.delete(target);
+            const image = target.querySelector('img');
+            image.hidden = true;
+            image.removeAttribute('src');
           }
+        }
+        pump();
       },
-      { root: rail, rootMargin: '260px' },
+      { root: rail, rootMargin: '360px' },
     );
     Array.from(rail.children).forEach((el) => this.miniWatch.observe(el));
   }
@@ -500,7 +530,7 @@ export class Reader {
         'full-translation',
         'FileSearch',
         t('全文翻译', 'Translate PDF') + ' · Ctrl+Shift+D',
-        this.ai.full.busy,
+        this.ai.full?.busy,
       ) +
       tool('find', 'Search', t('查找', 'Find') + ' · Ctrl+F') +
       tool('focus', 'Maximize2', t('专注阅读', 'Focus mode') + ' · Ctrl+Shift+F') +
@@ -607,7 +637,7 @@ export class Reader {
       case 'focus':
         return this.toggleFocus();
       case 'full-translation':
-        return this.ai.full.show();
+        return this.ai.translatePDF();
       case 'find':
         return this.find();
       case 'left':
@@ -660,7 +690,7 @@ export class Reader {
       0: () => this.setZoom((scroll.clientWidth - 44) / this.pages[this.page - 1].w),
     };
     if (e.shiftKey) {
-      actions.d = () => this.ai.full.show();
+      actions.d = () => this.ai.translatePDF();
       actions.t = () => this.translate(false);
       actions.e = () => this.export(this.book);
     }
@@ -692,7 +722,7 @@ export class Reader {
     this.selection = null;
     selbar.hidden = true;
     floating.hidden = true;
-    if (floating.firstChild) window.clearReply(floating.querySelector('.md'));
+    if (floating.firstChild) window.clearReply?.(floating.querySelector('.md'));
     if (clear) window.getSelection()?.removeAllRanges();
   }
   offer() {
@@ -811,16 +841,12 @@ export class Reader {
     floating.querySelector('strong').textContent = this.library.config.lang;
     const answer = floating.querySelector('.md');
     if (job.failure) {
-      window.clearReply(answer);
+      window.clearReply?.(answer);
       answer.innerHTML =
         esc(job.failure) + ' <button data-act="retry">' + t('重试', 'Retry') + '</button>';
     } else {
       answer.dataset.placeholder = job.done ? '' : t('正在翻译…', 'Translating…');
-      window.renderReply(
-        answer,
-        { id: job.id, output: job.output, pending: !job.done },
-        window.renderMathText,
-      );
+      paintReply(answer, { id: job.id, output: job.output, pending: !job.done });
     }
     this.follow();
   }

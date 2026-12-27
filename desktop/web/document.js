@@ -1,11 +1,13 @@
-import * as pdfjs from './pdf.js';
-import { PDFDocument, PDFHexString, PDFString } from 'pdf-lib';
 import { uid, palette, clamp } from './ui.js';
-import { readPDF, storePDF } from './store.js';
+import { libraryBook, readPDF, storePDF } from './store.js';
 
 const url = (path) => new URL(path, location.href).href;
-pdfjs.GlobalWorkerOptions.workerSrc = url('pdf.worker.js');
+let pdfjs;
 export async function parse(data, askPassword) {
+  if (!pdfjs) {
+    pdfjs = await import('./pdf.js');
+    pdfjs.GlobalWorkerOptions.workerSrc = url('pdf.worker.js');
+  }
   const loading = pdfjs.getDocument({
     data: new Uint8Array(data),
     cMapUrl: url('cmaps/'),
@@ -37,8 +39,12 @@ export async function thumb(page) {
   const vp = page.getViewport({ scale: Math.min(290 / size.width, 400 / size.height) });
   canvas.width = Math.ceil(vp.width);
   canvas.height = Math.ceil(vp.height);
-  await page.render({ canvas, viewport: vp }).promise;
-  return canvas.toDataURL('image/jpeg', 0.8);
+  try {
+    await page.render({ canvas, viewport: vp }).promise;
+    return canvas.toDataURL('image/jpeg', 0.8);
+  } finally {
+    canvas.width = canvas.height = 0;
+  }
 }
 
 export async function importBook(bytes, title, askPassword) {
@@ -56,18 +62,7 @@ export async function importBook(bytes, title, askPassword) {
     const cover = locked ? null : await thumb(page);
     const id = await storePDF(bytes);
 
-    return {
-      id,
-      title,
-      pages: doc.numPages,
-      groups: [],
-      page: 1,
-      offset: 0,
-      zoom: null,
-      marks: [],
-      star: false,
-      cover,
-    };
+    return libraryBook(id, title, doc.numPages, cover);
   } finally {
     await doc.loadingTask.destroy();
   }
@@ -157,6 +152,7 @@ export const makeMark = (sel, tint, note = '') => ({
 });
 
 export async function exported(book, doc) {
+  const { PDFDocument, PDFHexString, PDFString } = await import('pdf-lib');
   const out = await PDFDocument.load(await readPDF(book.id), { updateMetadata: false });
   const ctx = out.context,
     used = new Map();

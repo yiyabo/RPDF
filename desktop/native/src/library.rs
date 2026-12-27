@@ -81,7 +81,25 @@ pub fn save_library(db: State<Library>, data: String) -> Result<(), String> {
 }
 #[tauri::command]
 pub fn store_pdf(db: State<Library>, request: Request<'_>) -> Result<String, String> {
-    let data = pdf_body(&request)?;
+    save_pdf(&db, pdf_body(&request)?)
+}
+
+// Resolve only bundled assets. The WebView receives the small cover manifest,
+// not the documents themselves. Preserve the content-addressed file layout.
+#[tauri::command]
+pub fn seed_samples(app: tauri::AppHandle, db: State<Library>) -> Result<(), String> {
+    let assets = app.asset_resolver();
+    for name in ["Hills.pdf", "Space.pdf", "Sea.pdf"] {
+        let asset = assets.get(name.to_owned()).ok_or("MISSING_SAMPLE")?;
+        if !is_pdf(asset.bytes()) {
+            return Err("INVALID_PDF".into());
+        }
+        save_pdf(&db, asset.bytes())?;
+    }
+    Ok(())
+}
+
+fn save_pdf(db: &Library, data: &[u8]) -> Result<String, String> {
     let id = format!("{:x}", Sha256::digest(data));
     let target = db.file(&id)?;
     if !target.exists() {

@@ -4,6 +4,7 @@ import { parse, exported, pageText } from './document.js';
 import { pairPDF } from './layout.js';
 import { readPDF } from './store.js';
 import { send } from './provider.js';
+import { prepareReplies } from './richText.js';
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 export async function smoke({ library, reader, ai, write, drawHome, initLang, importFiles }) {
@@ -40,10 +41,13 @@ export async function smoke({ library, reader, ai, write, drawHome, initLang, im
     initLang('en');
     drawHome();
     assert($('#shelf h1').textContent === 'All Documents', 'English');
+    await until(() => $('#books .cover img')?.naturalWidth > 0, 'visible library cover');
+    assert(!window.renderMathText && !ai.full, 'library does not start rich text or full translation');
     await reader.open(hills);
     await until(() => $('[data-page="1"][data-ready] .textLayer span'), 'PDF rendering');
     const p = reader.pages[0];
     assert(p.el.querySelector('canvas').width > 250, 'page pixels');
+    assert(!window.renderMathText && !ai.full, 'plain reading does not load AI rendering');
     const text = await pageText(reader.doc, 1);
     assert(text.includes('时间有两种走法'), 'Chinese text extraction');
     if (hills.marks.length) {
@@ -59,7 +63,7 @@ export async function smoke({ library, reader, ai, write, drawHome, initLang, im
         'restored nested folder membership',
       );
       if (native) {
-        await ai.full.show();
+        await ai.translatePDF();
         assert(ai.full.engine?.ready && !ai.full.installing, 'XeLaTeX ready on restart');
         assert(
           ai.full.state?.pages.length === 3 &&
@@ -170,6 +174,7 @@ export async function smoke({ library, reader, ai, write, drawHome, initLang, im
     await reader.search('石头', reader.findID);
     assert(reader.findHits.length >= 2, 'document search');
     reader.closeSearch();
+    await prepareReplies();
     const html = window.renderMathText('Test \\(x^2\\) [Page 2] <img src=x>');
     assert(
       html.includes('katex') && html.includes('data-page="2"') && !html.includes('<img'),
@@ -209,9 +214,10 @@ export async function smoke({ library, reader, ai, write, drawHome, initLang, im
     ai.history.pop();
     ai.refresh();
     if (native) {
-      const job = ai.full;
       reader.showTab('translate');
       $('[data-full]').click();
+      await until(() => ai.full, 'on-demand full translator');
+      const job = ai.full;
       await until(() => job.state && !job.state.pages.length, 'open full translation');
       await until(() => job.engine && !job.probing, 'engine check');
       if (!job.engine.ready) {

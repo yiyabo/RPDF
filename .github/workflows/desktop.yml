@@ -1,7 +1,7 @@
 name: Windows and Linux
 on:
   push:
-    branches: [feature/one-click-tex, main]
+    branches: [feature/one-click-tex, main, perf/windows-library]
     paths:
       - 'desktop/**'
       - 'Resources/**'
@@ -52,6 +52,21 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: desktop/package-lock.json
+      - name: Compare the two production builds on one Windows runner
+        if: runner.os == 'Windows' && github.ref == 'refs/heads/perf/windows-library'
+        run: |
+          npm ci --ignore-scripts --no-fund
+          npm run build
+          cargo build --manifest-path native/Cargo.toml --release --locked
+          if ($LASTEXITCODE -ne 0) { throw "Release build failed" }
+          ./tools/compare-memory.ps1
+      - uses: actions/upload-artifact@v4
+        if: always() && runner.os == 'Windows' && github.ref == 'refs/heads/perf/windows-library'
+        with:
+          name: RPDF-memory
+          path: desktop/out/memory/
+          if-no-files-found: warn
+          retention-days: 5
       - name: Bundle a local, isolated test app
         run: |
           npm ci --ignore-scripts --no-fund

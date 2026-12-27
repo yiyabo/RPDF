@@ -1,5 +1,3 @@
-import { PDFDocument, degrees, rgb } from 'pdf-lib';
-
 const kinds = new Set([
   'title',
   'heading',
@@ -148,6 +146,7 @@ export function sourceOf(starts, n) {
 
 // Reuse the original page object on continuations. Keep selectable text and vector graphics.
 export async function pairPDF(original, translation, starts) {
+  const { PDFDocument, degrees, rgb } = await import('pdf-lib');
   const src = await PDFDocument.load(original, { updateMetadata: false });
   const dst = await PDFDocument.load(translation, { updateMetadata: false });
   if (

@@ -2,7 +2,7 @@ import { $, esc, t, tool, icon, uid, copy, pageLabel, toast } from './ui.js';
 import { native, call } from './store.js';
 import { settings, send, failure, vendor } from './provider.js';
 import { pageText } from './document.js';
-import { DocumentTranslation } from './translation.js';
+import { paintReply, prepareReplies } from './richText.js';
 const math = 'Use Markdown, \\(x\\) for inline math and \\[x\\] for display equations.';
 const languages = [
   '简体中文',
@@ -22,7 +22,16 @@ export class Assistant {
     this.save = save;
     this.sessions = new Map();
     this.keys = new Set();
-    this.full = new DocumentTranslation(this);
+    this.full = null;
+  }
+  async translatePDF() {
+    try {
+      const { DocumentTranslation } = await import('./translation.js');
+      this.full ??= new DocumentTranslation(this);
+      await this.full.show();
+    } catch (e) {
+      toast(failure(e));
+    }
   }
   get profile() {
     return this.config.profiles[this.config.vendor];
@@ -218,6 +227,7 @@ export class Assistant {
   }
   async run(job, messages) {
     let tick = 0;
+    const formatted = prepareReplies().catch(() => {});
     try {
       const result = await send(this.profile, messages, job, (partial) => {
         if (job === this.job) {
@@ -230,6 +240,9 @@ export class Assistant {
       });
       if (job !== this.job) return;
       job.output = result;
+      this.update(job);
+      await formatted;
+      if (job !== this.job) return;
       this.finish(job);
     } catch (e) {
       this.finish(job, e);
@@ -284,11 +297,12 @@ export class Assistant {
       status.className = m.failure ? 'error' : 'pending';
       status.hidden = m.done && !m.failure;
       status.textContent = m.failure || (m.done ? '' : t('正在生成…', 'Writing…'));
-      window.renderReply(
-        entry.querySelector('.md'),
-        { id: m.id, output: m.output, pending: !m.done, failure: m.failure },
-        window.renderMathText,
-      );
+      paintReply(entry.querySelector('.md'), {
+        id: m.id,
+        output: m.output,
+        pending: !m.done,
+        failure: m.failure,
+      });
     });
     if (follow && this.reader.tab === 'chat') thread.scrollTop = thread.scrollHeight;
   }
@@ -448,7 +462,7 @@ export class Assistant {
     area.onclick = (e) => {
       const b = e.target.closest('button');
       if (!b) return;
-      if (b.hasAttribute('data-full')) return this.full.show();
+      if (b.hasAttribute('data-full')) return this.translatePDF();
       if (b.dataset.page) return this.reader.go(+b.dataset.page);
       if (b.dataset.copy) {
         const m = [...this.history, this.translation].find((x) => x?.id === b.dataset.copy);
@@ -494,7 +508,7 @@ export class Assistant {
         this.ask(prompt[q]);
       }
     };
-    if (this.full.busy) this.full.paint();
+    if (this.full?.busy) this.full.paint();
     this.transcript();
     if (chat) $('#thread').scrollTop = $('#thread').scrollHeight;
   }

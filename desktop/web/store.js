@@ -10,6 +10,25 @@ export async function storePDF(data) {
   pdfs.set(id, data.slice());
   return id;
 }
+// Keep the on-disk library format identical to imported books (including cover).
+export async function loadExamples() {
+  const response = await fetch('samples.json');
+  if (!response.ok) throw Error('Missing sample metadata');
+  const samples = await response.json();
+  if (native) {
+    await call('seed_samples');
+  } else {
+    // Browser-only tests have no native documents folder.
+    for (const [file, sample] of Object.entries(samples)) {
+      const data = new Uint8Array(await (await fetch(file + '.pdf')).arrayBuffer());
+      if ((await storePDF(data)) !== sample.sha256) throw Error('Sample mismatch');
+    }
+  }
+  return samples;
+}
+export function libraryBook(id, title, pages, cover) {
+  return { id, title, pages, groups: [], page: 1, offset: 0, zoom: null, marks: [], star: false, cover };
+}
 export async function readPDF(id) {
   if (native) return new Uint8Array(await call('read_pdf', { id }));
   return pdfs.get(id).slice();

@@ -1,0 +1,14 @@
+{
+  "Hills": {
+    "pages": 3,
+    "sha256": "397cdcfb0aa2eb59304db19aac92dc35538b992c9380b48fa7bb5347ff282f24"
+  },
+  "Space": {
+    "pages": 2,
+    "sha256": "8f06099465dbcddcc72e49a1d5f38b989ca091ea5819c64a56347954a31626f2"
+  },
+  "Sea": {
+    "pages": 1,
+    "sha256": "a7e93e8b2bb794fe3a15c7b0685c47bf834f5ebd3a0524dc8b304cf334e9d89e"
+  }
+}
